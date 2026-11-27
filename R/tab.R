@@ -269,6 +269,10 @@ lt_align = function(x, columns, align = c('left', 'center', 'right')) {
 #'   percent scale).
 #' @param prefix String prepended to each formatted value (e.g., `"$"`).
 #' @param suffix String appended to each formatted value (e.g., `" kg"`).
+#' @param transform A JavaScript function as a string. It must take two
+#'   arguments: the raw value and the formatted text, and return the displayed
+#'   text. It is called after numeric formatting, including `prefix` and
+#'   `suffix`, so it can customize any part of the display.
 #' @return `x` with the formatting recorded.
 #' @export
 #' @examples
@@ -289,13 +293,18 @@ lt_align = function(x, columns, align = c('left', 'center', 'right')) {
 #'   # significant digits: 123456.7 becomes 123000
 #'   lt_format(~ mass, sig_digits = 3) |>
 #'   lt_format(~ weight, decimals = 1, suffix = " kg")
+#' # conditional display transform; numeric values remain numeric
+#' d = data.frame(amount = c(1234.5, -1234.5, 0))
+#' lt(d) |>
+#'   lt_format(~ amount, decimals = 2, big_mark = ",",
+#'     transform = "(v, s) => v < 0 ? '(' + s.replace(/^−/, '') + ')' : s")
 # TODO: potential future params:
 #   decimal_mark - swap "." for "," (European locales, pairs with big_mark = ".")
 #   scale - multiply by a factor before display (e.g., 1e-6 for millions)
 #   sign - force sign on positive values (e.g., "+1.5")
 lt_format = function(
   x, columns, decimals = NULL, sig_digits = NULL, big_mark = NULL,
-  percent = NULL, prefix = NULL, suffix = NULL
+  percent = NULL, prefix = NULL, suffix = NULL, transform = NULL
 ) {
   if (!is.null(decimals) && !is.null(sig_digits))
     stop("Specify only one of 'decimals' and 'sig_digits', not both.")
@@ -304,7 +313,7 @@ lt_format = function(
   add_op(
     x, 'fmt_number', columns = I(cols), decimals = decimals,
     sig_digits = sig_digits, big_mark = if (nzchar(big_mark %||% '')) big_mark,
-    percent = pct, prefix = prefix, suffix = suffix
+    percent = pct, prefix = prefix, suffix = suffix, transform = transform
   )
 }
 

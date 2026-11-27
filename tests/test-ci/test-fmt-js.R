@@ -112,6 +112,18 @@ assert("fmt_number prefix and suffix", {
   (has_match(html, '>\\+5\\.0%</td>.*>\\+12\\.0%</td>'))
 })
 
+assert("fmt_number supports conditional display transforms", {
+  html = build(list(
+    data = list(amount = c(1234.5, -1234.5, 0)),
+    ops = list(list(
+      type = "fmt_number", columns = list("amount"),
+      decimals = 2, big_mark = ",",
+      transform = "(v, s) => v < 0 ? '(' + s.replace(/^−/, '') + ')' : s"
+    ))
+  ))
+  (has_match(html, '>1,234\\.50</td>.*>\\(1,234\\.50\\)</td>.*>0\\.00</td>'))
+})
+
 assert("fmt_date formats ISO date strings", {
   # dates are local midnight in JS; build expected UTC strings in R, same TZ
   utc = function(x, fmt) format(as.POSIXct(paste(x, '00:00'), tz = ''), fmt, tz = 'UTC')

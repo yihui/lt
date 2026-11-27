@@ -199,7 +199,8 @@
     for (const op of ops) {
       const cols = op.columns || colNames;
       switch (op.type) {
-        case "fmt_number":
+        case "fmt_number": {
+          const transform = op.transform && asFn(op.transform);
           eachCell(cols, (c, i, raw) => {
             if (!isNumInf(raw)) return;
             // toPrecision drops floating-point noise (0.56 * 100 = 56.00000000000001)
@@ -207,10 +208,15 @@
                   psfx = op.percent ? "%" : "",
                   f = fmtNumber(v, op.decimals, op.big_mark ?? "", op.sig_digits),
                   pfx = op.prefix || "", sfx = (op.suffix || "") + psfx;
-            if (f != null) display[c][i] = pfx + f + sfx;
-            else if (pfx || sfx) display[c][i] = pfx + String(v) + sfx;
+            const text = f != null ? pfx + f + sfx :
+              pfx || sfx ? pfx + String(v) + sfx : null;
+            if (text != null) {
+              const out = transform ? transform(raw, text) : text;
+              if (out != null) display[c][i] = String(out);
+            }
           });
           break;
+        }
         case "fmt_date":
           eachCell(cols, (c, i, raw) => {
             if (raw == null) return;

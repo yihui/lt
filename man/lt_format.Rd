@@ -12,7 +12,8 @@ lt_format(
   big_mark = NULL,
   percent = NULL,
   prefix = NULL,
-  suffix = NULL
+  suffix = NULL,
+  transform = NULL
 )
 }
 \arguments{
@@ -43,6 +44,11 @@ percent scale).}
 \item{prefix}{String prepended to each formatted value (e.g., \code{"$"}).}
 
 \item{suffix}{String appended to each formatted value (e.g., \code{" kg"}).}
+
+\item{transform}{A JavaScript function as a string. It must take two
+arguments: the raw value and the formatted text, and return the displayed
+text. It is called after numeric formatting, including \code{prefix} and
+\code{suffix}, so it can customize any part of the display.}
 }
 \value{
 \code{x} with the formatting recorded.
@@ -71,4 +77,9 @@ lt(d) |>
   # significant digits: 123456.7 becomes 123000
   lt_format(~ mass, sig_digits = 3) |>
   lt_format(~ weight, decimals = 1, suffix = " kg")
+# conditional display transform; numeric values remain numeric
+d = data.frame(amount = c(1234.5, -1234.5, 0))
+lt(d) |>
+  lt_format(~ amount, decimals = 2, big_mark = ",",
+    transform = "(v, s) => v < 0 ? '(' + s.replace(/^−/, '') + ')' : s")
 }

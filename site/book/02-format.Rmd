@@ -47,6 +47,9 @@ takes the columns and then whichever of these you need:
 
 -   `prefix` and `suffix`: text glued to each value, such as `"$"` or `" kg"`.
 
+-   `transform`: a JavaScript function string that receives the raw value and
+    formatted text, and returns the text to display.
+
 ```{r, child = ex('number')}
 ```
 
