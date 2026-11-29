@@ -57,15 +57,15 @@ that exist).
 [ ](#@tab:js-files) Files of the **lt** library, in the order to load them.
 :::
 
-| File | What it does |
-|--------------------|----------------------------------------------|
-| `lt-plot.js`, `lt-plot.css` | Optional. Inline graphics (error bars, sparklines, dot plots). Load *before* the core, so its cell renderers are registered by the time a table is built. |
-| `lt.js`, `lt.css` | Required. The core: builds a table from a spec. Everything below goes *after* it. |
-| `lt-query.js` | Needed by `lt-interactive.js`. Reads plain-language search and filter queries. It has no styles, and also runs on its own in Node.js. |
-| `lt-server.js` | Optional. Server mode: fetch rows from a server (@sec:server). Before `lt-interactive.js`. |
-| `lt-export.js` | Optional. The CSV and RTF formats, needed by the `download` button. Before `lt-interactive.js`; it also works without a DOM (see below). |
-| `lt-interactive.js`, `lt-interactive.css` | Optional. Interactivity: sorting, search, filters, paging, resizing, and so on. |
-| `lt-input.js`, `lt-input.css` | Optional. Editable cells (`input`), the JavaScript side of `lt_input()`. Not for use with `lt-interactive`, which reorders rows. |
+| File | What it does | Section |
+|--------------------|----------------------------------------------|--------------------|
+| `lt-plot.js`, `lt-plot.css` | Optional. Inline graphics (error bars, sparklines, dot plots). Load *before* the core, so its cell renderers are registered by the time a table is built. | @sec:js-plots |
+| `lt.js`, `lt.css` | Required. The core: builds a table from a spec. Everything below goes *after* it. | @sec:js-build |
+| `lt-query.js` | Needed by `lt-interactive.js`. Reads plain-language search and filter queries. It has no styles, and also runs on its own in Node.js. | @sec:js-search |
+| `lt-server.js` | Optional. Server mode: fetch rows from a server. Before `lt-interactive.js`. | @sec:server |
+| `lt-export.js` | Optional. The CSV and RTF formats, needed by the `download` button. Before `lt-interactive.js`; it also works without a DOM. | @sec:js-download |
+| `lt-interactive.js`, `lt-interactive.css` | Optional. Interactivity: sorting, search, filters, paging, resizing, and so on. | @sec:js-interactive |
+| `lt-input.js`, `lt-input.css` | Optional. Editable cells (`input`), the JavaScript side of `lt_input()`. Not for use with `lt-interactive`, which reorders rows. | @sec:shiny-input |
 ::::
 
 For example, a page with plots and interactive features can load this:
@@ -112,24 +112,24 @@ A spec is a plain object. Only `data` is required; everything else decorates it.
 [ ](#@tab:js-spec) The top-level keys of a spec.
 :::
 
-| Key | What it holds |
-|----|----------------------------------------------|
-| `data` | An object of columns, each an array of values (`null` for missing). |
-| `header` | `{ title, subtitle }`. |
-| `spanners` | Labels spanning groups of columns: `[{ label, columns }]`. |
-| `row_group` | A column name (separator rows) or an array of column names (rowspan cells). |
-| `footnotes` | Numbered notes attached to a title, label, group, or cell. |
-| `notes` | Unnumbered source notes below the footnotes. |
-| `ops` | The list of operations, applied in order. |
-| `interactive` | Switches on sorting, search, filters, and more (@sec:js-interactive). |
-| `auto_label`, `auto_format`, `auto_span`, `auto_sep` | Switches for the automatic behaviors. |
-| `html_cols` | Columns (or `true` for all) whose values are raw HTML (@sec:js-html). |
-| `missing` | Display text for `null` values (an em dash by default). |
-| `sort` | Set to `false` to keep rows in data order instead of gathering them by row group. |
-| `wrap` | Attributes of the table's container, such as `class` or `id` (@sec:js-scope). |
-| `rules` | CSS rules (a string or an array) scoped to this table. |
-| `types` | Type labels shown under the column labels. |
-| `data_key` | Name of a dataset shared by several tables (instead of `data`). |
+| Key | What it holds | Section |
+|----|----------------------------------------------|--------------------|
+| `data` | An object of columns, each an array of values (`null` for missing). | @sec:js-basic |
+| `header` | `{ title, subtitle }`. | @sec:js-header |
+| `spanners` | Labels spanning groups of columns: `[{ label, columns }]`. | @sec:js-spanner |
+| `row_group` | A column name (separator rows) or an array of column names (rowspan cells). | @sec:js-group |
+| `footnotes` | Numbered notes attached to a title, label, group, or cell. | @sec:js-notes |
+| `notes` | Unnumbered source notes below the footnotes. | @sec:js-notes |
+| `ops` | The list of operations, applied in order. | — |
+| `interactive` | Switches on sorting, search, filters, and more. | @sec:js-interactive |
+| `auto_label`, `auto_format`, `auto_span`, `auto_sep` | Switches for the automatic behaviors. | @sec:js-label, @sec:js-auto, @sec:js-spanner, @sec:js-group |
+| `html_cols` | Columns (or `true` for all) whose values are raw HTML. | @sec:js-html |
+| `missing` | Display text for `null` values (an em dash by default). | — |
+| `sort` | Set to `false` to keep rows in data order instead of gathering them by row group. | — |
+| `wrap` | Attributes of the table's container, such as `class` or `id`. | @sec:js-scope |
+| `rules` | CSS rules (a string or an array) scoped to this table. | — |
+| `types` | Type labels shown under the column labels. | — |
+| `data_key` | Name of a dataset shared by several tables (instead of `data`). | — |
 ::::
 
 The `ops` do the heavy lifting. Each is an object whose `type` names the
@@ -141,15 +141,15 @@ merge it into a string.
 [ ](#@tab:js-ops) The operations, with the section that shows each.
 :::
 
-| `type` | Does what |
-|----|----------------------------------------------|
-| `label`, `align`, `width` | Column labels, alignment, and column or table widths. |
-| `fmt_number`, `fmt_date`, `sub` | Format numbers and dates; substitute text for special values. |
-| `merge`, `move`, `hide` | Combine, reorder, and hide columns. |
-| `row_group`, `group_order`, `indent` | Manual groups, their order, and nesting. |
-| `style`, `color` | CSS for chosen cells; a color scale over numeric cells. |
-| `summary`, `add_col` | Summary rows (written by `lt_summary()`); an empty new column. |
-| `errorbar`, `sparkline`, `dotplot` | Inline graphics. |
+| `type` | Does what | Section |
+|----|----------------------------------------------|--------------------|
+| `label`, `align`, `width` | Column labels, alignment, and column or table widths. | @sec:js-label, @sec:js-align, @sec:js-width |
+| `fmt_number`, `fmt_date`, `sub` | Format numbers and dates; substitute text for special values. | @sec:js-number, @sec:js-date, @sec:js-sub |
+| `merge`, `move`, `hide` | Combine, reorder, and hide columns. | @sec:js-merge, @sec:js-move |
+| `row_group`, `group_order`, `indent` | Manual groups, their order, and nesting. | @sec:js-manual-group, @sec:js-group, @sec:js-indent |
+| `style`, `color` | CSS for chosen cells; a color scale over numeric cells. | @sec:js-style-cells, @sec:style-color |
+| `summary`, `add_col` | Summary rows (written by `lt_summary()`); an empty new column. | @sec:summary |
+| `errorbar`, `sparkline`, `dotplot` | Inline graphics. | @sec:js-errorbar, @sec:js-sparkline, @sec:js-dotplot |
 ::::
 
 The easiest way to learn the vocabulary is to let R write it: build a table in

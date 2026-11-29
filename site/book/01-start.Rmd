@@ -42,16 +42,16 @@ the chapters of this book.
 [ ](#@tab:verb-families) The verb families and where each is covered.
 :::
 
-| Family | Verbs |
-|:-----------------|:---------------------------------------------------------------|
-| Format values | `lt_format()`, `lt_date()`, `lt_sub()` (@chp:format) |
-| Shape the table | `lt_spanner()`, `lt_merge()`, `lt_move()`, `lt_hide()`, `lt_group()`, `lt_summary()`, `lt_indent()` (@chp:structure) |
-| Style it | `lt_style()`, `lt_color()`, `lt_css()`, `lt_wrap()` (@chp:style) |
-| Explain it | `lt_footnote()`, `lt_note()`, `lt_html()` (@chp:notes) |
-| Draw in cells | `lt_errorbar()`, `lt_sparkline()`, `lt_dotplot()` (@chp:plots) |
-| Make it interactive | `lt_interactive()`, `lt_viewer()`, `lt_serve()` (@chp:interactive) |
-| Shiny | `lt_output()`, `render_lt()`, `lt_input()` (@chp:shiny) |
-| Get it out | `lt_export()`, `lt_spec()` (@chp:export) |
+| Family | Verbs | Chapter |
+|:-----------------|:---------------------------------------------------------------|:------------------------------|
+| Format values | `lt_format()`, `lt_date()`, `lt_sub()` | @chp:format |
+| Shape the table | `lt_spanner()`, `lt_merge()`, `lt_move()`, `lt_hide()`, `lt_group()`, `lt_summary()`, `lt_indent()` | @chp:structure |
+| Style it | `lt_style()`, `lt_color()`, `lt_css()`, `lt_wrap()` | @chp:style |
+| Explain it | `lt_footnote()`, `lt_note()`, `lt_html()` | @chp:notes |
+| Draw in cells | `lt_errorbar()`, `lt_sparkline()`, `lt_dotplot()` | @chp:plots |
+| Make it interactive | `lt_interactive()`, `lt_viewer()`, `lt_serve()` | @chp:interactive |
+| Shiny | `lt_output()`, `render_lt()`, `lt_input()` | @chp:shiny |
+| Get it out | `lt_export()`, `lt_spec()` | @chp:export |
 ::::
 
 Many verbs take columns as their second argument. You can name them as a

@@ -37,6 +37,7 @@ d = data.frame(
   CI_Upper = c(0.8234, 1.0104, 0.6789, 0.7654),
   P_Value = c(0.0012, NA, 0.1234, NA)
 )
+library(lt)
 lt(d) |>
   lt_group(~ Group) |>
   lt_header("Study Results", "Primary and secondary endpoints") |>

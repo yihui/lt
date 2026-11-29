@@ -15,17 +15,17 @@ them; the rest of the section explains each.
 [ ](#@tab:js-interactive) Fields of `interactive`.
 :::
 
-| Field | Controls |
-|----|----------------------------------------------|
-| `sort` | Click-to-sort headers and an initial order. |
-| `search` | The search box. |
-| `filter` | Per-column filters. |
-| `pager` | Page sizes. |
-| `resize` | Dragging column edges. |
-| `hide` | The column-visibility menu. |
-| `detail` | Expandable row detail. |
-| `profile` | A mini chart of each column. |
-| `download` | A download button (CSV, RTF). |
+| Field | Controls | Section |
+|----|----------------------------------------------|-----------------|
+| `sort` | Click-to-sort headers and an initial order. | @sec:js-sort |
+| `search` | The search box. | @sec:js-search |
+| `filter` | Per-column filters. | @sec:js-filter |
+| `pager` | Page sizes. | @sec:js-pager |
+| `resize` | Dragging column edges. | @sec:js-resize |
+| `hide` | The column-visibility menu. | @sec:js-resize |
+| `detail` | Expandable row detail. | @sec:js-detail |
+| `profile` | A mini chart of each column. | @sec:js-profile |
+| `download` | A download button (CSV, RTF). | @sec:js-download |
 ::::
 
 ### Sorting {#sec:js-sort}
