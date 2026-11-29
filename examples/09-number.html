@@ -53,7 +53,7 @@ lt(d) |&gt;
   lt_format(~ Mass, sig_digits = 3) |&gt;
   lt_format(~ Weight, decimals = 1, suffix = &quot; kg&quot;) |&gt;
   lt_format(~ Amount, decimals = 2, big_mark = &quot;,&quot;,
-    transform = &quot;(v, s) =&gt; v &lt; 0 ? '(' + s.replace(/^−/, '') + ')' : s&quot;
+    transform = &quot;(v, s) =&gt; v &lt; 0 ? `(${s.replace(/^−/, '')})` : s&quot;
   )
 </code></pre>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.16.10/css/lt.min.css">
@@ -106,7 +106,7 @@ lt(d) |&gt;
       "columns": ["Amount"],
       "decimals": 2,
       "big_mark": ",",
-      "transform": "(v, s) => v < 0 ? '(' + s.replace(/^−/, '') + ')' : s"
+      "transform": "(v, s) => v < 0 ? `(${s.replace(/^−/, '')})` : s"
     }
   ],
   "data_key": "265ce372"

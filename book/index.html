@@ -22,7 +22,7 @@
 <div class="title"><h1>lt: Tables That Travel Light</h1></div>
 <div class="subtitle"><h2>A grammar of lightweight static and interactive tables for R and beyond</h2></div>
 <div class="author"><h2>Yihui Xie</h2></div>
-<div class="date"><h3>2026-11-27</h3></div>
+<div class="date"><h3>2026-11-29</h3></div>
 </header>
 <main>
 <div class="">
@@ -273,9 +273,9 @@
 <ul>
 <li><a href="#sec:mapping"><span class="section-number">14.1</span> The phrasebook</a>
 <ul>
-<li><a href="#sec:building-the-table"><span class="section-number">14.1.1</span> Building the table</a></li>
+<li><a href="#sec:building-the-table_1"><span class="section-number">14.1.1</span> Building the table</a></li>
 <li><a href="#sec:labels-headers-spanners-and-notes"><span class="section-number">14.1.2</span> Labels, headers, spanners, and notes</a></li>
-<li><a href="#sec:formatting-values"><span class="section-number">14.1.3</span> Formatting values</a></li>
+<li><a href="#sec:formatting-values_1"><span class="section-number">14.1.3</span> Formatting values</a></li>
 <li><a href="#sec:layout-and-styling"><span class="section-number">14.1.4</span> Layout and styling</a></li>
 <li><a href="#sec:interactivity"><span class="section-number">14.1.5</span> Interactivity</a></li>
 <li><a href="#sec:output-and-shiny"><span class="section-number">14.1.6</span> Output and Shiny</a></li>
@@ -304,11 +304,27 @@
 <li><a href="#sec:demo"><span class="section-number">14.5</span> A runnable example</a></li>
 </ul>
 </li>
-<li><a href="#chp:extend"><span class="section-number main-number">15</span> Building on lt</a>
+<li><a href="#chp:dt"><span class="section-number main-number">15</span> Coming from DT</a>
 <ul>
-<li><a href="#sec:generic"><span class="section-number">15.1</span> Why <code>lt()</code> is an S3 generic</a></li>
-<li><a href="#sec:ship"><span class="section-number">15.2</span> Shipping lt methods from your package</a></li>
-<li><a href="#sec:embed-pointer"><span class="section-number">15.3</span> Embedding tables in other widgets</a></li>
+<li><a href="#sec:dt-mapping"><span class="section-number">15.1</span> The phrasebook</a>
+<ul>
+<li><a href="#sec:building-the-table_2"><span class="section-number">15.1.1</span> Building the table</a></li>
+<li><a href="#sec:sorting-searching-filtering-and-paging"><span class="section-number">15.1.2</span> Sorting, searching, filtering, and paging</a></li>
+<li><a href="#sec:dt-extensions"><span class="section-number">15.1.3</span> DT extensions</a></li>
+<li><a href="#sec:formatting-values_2"><span class="section-number">15.1.4</span> Formatting values</a></li>
+<li><a href="#sec:styles-and-conditional-colors"><span class="section-number">15.1.5</span> Styles and conditional colors</a></li>
+</ul>
+</li>
+<li><a href="#sec:dt-server"><span class="section-number">15.2</span> Server-side data and large tables</a></li>
+<li><a href="#sec:dt-shiny"><span class="section-number">15.3</span> Shiny outputs, selection, and editing</a></li>
+<li><a href="#sec:dt-demo"><span class="section-number">15.4</span> A runnable migration</a></li>
+</ul>
+</li>
+<li><a href="#chp:extend"><span class="section-number main-number">16</span> Building on lt</a>
+<ul>
+<li><a href="#sec:generic"><span class="section-number">16.1</span> Why <code>lt()</code> is an S3 generic</a></li>
+<li><a href="#sec:ship"><span class="section-number">16.2</span> Shipping lt methods from your package</a></li>
+<li><a href="#sec:embed-pointer"><span class="section-number">16.3</span> Embedding tables in other widgets</a></li>
 </ul>
 </li>
 </ul>
@@ -499,8 +515,8 @@ Part II, Enrichment, teaches the table to dress up (<a class="cross-ref-chp" hre
 interactive (<a class="cross-ref-chp" href="#chp:interactive">7</a>), putting them in Shiny apps (<a class="cross-ref-chp" href="#chp:shiny">8</a>), and
 getting them out of R (<a class="cross-ref-chp" href="#chp:export">9</a>). Part IV is for those who want to use the
 JavaScript runtime directly (<a class="cross-ref-chp" href="#chp:js">10</a>), without R. Part V is for those arriving
-from <strong>gt</strong> (<a class="cross-ref-chp" href="#chp:gt">14</a>) and those building on <strong>lt</strong> in their own packages
-(<a class="cross-ref-chp" href="#chp:extend">15</a>).</p>
+from <strong>gt</strong> (<a class="cross-ref-chp" href="#chp:gt">14</a>), <strong>DT</strong> (<a class="cross-ref-chp" href="#chp:dt">15</a>), and those building on <strong>lt</strong> in their
+own packages (<a class="cross-ref-chp" href="#chp:extend">16</a>).</p>
 <p>Almost every code block here is a small, self-contained example that lives in
 the <a href="https://github.com/yihui/lt/tree/main/examples"><code>examples/</code></a> folder of the
 package, one feature per file, and each is also published as a
@@ -1232,7 +1248,7 @@ keeps the output file small.</p>
 <p>Because a table is just an object until it is printed, you can build it in a
 function, return it from a package, and let the caller add a few verbs of their
 own. That is how a package can offer tables that its users can still customize
-(<a class="cross-ref-chp" href="#chp:extend">15</a>).</p>
+(<a class="cross-ref-chp" href="#chp:extend">16</a>).</p>
 <p>By default, <code>NA</code> is displayed as an em dash (—), so that a missing value is never
 mistaken for an empty string. To show something else everywhere, set
 <code>options(lt.missing = &quot;n/a&quot;)</code>; to leave <code>NA</code> cells blank, use <code>&quot;&quot;</code>. To change it
@@ -1336,7 +1352,7 @@ lt(d) |&gt;
   lt_format(~ Mass, sig_digits = 3) |&gt;
   lt_format(~ Weight, decimals = 1, suffix = &quot; kg&quot;) |&gt;
   lt_format(~ Amount, decimals = 2, big_mark = &quot;,&quot;,
-    transform = &quot;(v, s) =&gt; v &lt; 0 ? '(' + s.replace(/^−/, '') + ')' : s&quot;
+    transform = &quot;(v, s) =&gt; v &lt; 0 ? `(${s.replace(/^−/, '')})` : s&quot;
   )
 </code></pre>
 <script>((window.LT=window.LT||{}).d=window.LT.d||{})["265ce372"]=
@@ -1388,7 +1404,7 @@ lt(d) |&gt;
       "columns": ["Amount"],
       "decimals": 2,
       "big_mark": ",",
-      "transform": "(v, s) => v < 0 ? '(' + s.replace(/^−/, '') + ')' : s"
+      "transform": "(v, s) => v < 0 ? `(${s.replace(/^−/, '')})` : s"
     }
   ],
   "data_key": "265ce372"
@@ -6183,7 +6199,7 @@ migrations, and you can read their pull requests for more worked examples:</p>
 <h2 id="sec:mapping"><span class="section-number">14.1</span> The phrasebook</h2>
 <p>Nearly every <code>lt_*()</code> function has a <strong>gt</strong> counterpart. The tables below cover the common ones, grouped by what you are
 trying to say; the last one lists things <strong>lt</strong> can do that have no direct <strong>gt</strong> equivalent.</p>
-<h3 id="sec:building-the-table"><span class="section-number">14.1.1</span> Building the table</h3>
+<h3 id="sec:building-the-table_1"><span class="section-number">14.1.1</span> Building the table</h3>
 <p><a class="cross-ref-tab" href="#tab:gt-build">9</a> maps the constructors, including grouped data.</p>
 <div class="table" id="tab:gt-build">
 <div class="caption">
@@ -6194,24 +6210,29 @@ trying to say; the last one lists things <strong>lt</strong> can do that have no
 <tr>
 <th>gt</th>
 <th>lt</th>
+<th>Section</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>gt(x)</code></td>
 <td><code>lt(x)</code></td>
+<td><a class="cross-ref-sec" href="#sec:verbs">1.1</a></td>
 </tr>
 <tr>
 <td><code>gt(x, groupname_col = &quot;col&quot;)</code> (separator rows)</td>
 <td><code>lt(x) |&gt; lt_group(~ col, sep = TRUE)</code></td>
+<td><a class="cross-ref-sec" href="#sec:group">3.4</a></td>
 </tr>
 <tr>
 <td><code>gt(x, groupname_col = &quot;col&quot;, row_group_as_column = TRUE)</code></td>
 <td><code>lt(x) |&gt; lt_group(~ col, sep = FALSE)</code> (rowspan)</td>
+<td><a class="cross-ref-sec" href="#sec:group">3.4</a></td>
 </tr>
 <tr>
 <td><code>dplyr::group_by(x, col) |&gt; gt()</code></td>
 <td><code>dplyr::group_by(x, col) |&gt; lt()</code></td>
+<td><a class="cross-ref-sec" href="#sec:verbs">1.1</a></td>
 </tr>
 </tbody>
 </table>
@@ -6227,65 +6248,79 @@ trying to say; the last one lists things <strong>lt</strong> can do that have no
 <tr>
 <th>gt</th>
 <th>lt</th>
+<th>Section</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>tab_header(title=, subtitle=)</code></td>
 <td><code>lt_header(title=, subtitle=)</code></td>
+<td><a class="cross-ref-sec" href="#sec:labels">1.3</a></td>
 </tr>
 <tr>
 <td><code>tab_spanner(label=, columns=)</code></td>
 <td><code>lt_spanner(label=, columns=)</code></td>
+<td><a class="cross-ref-sec" href="#sec:spanner">3.2</a></td>
 </tr>
 <tr>
 <td><code>cols_label(a = &quot;A&quot;)</code></td>
 <td><code>lt_label(a = &quot;A&quot;)</code></td>
+<td><a class="cross-ref-sec" href="#sec:labels">1.3</a></td>
 </tr>
 <tr>
 <td><code>cols_label_with(fn = toupper)</code></td>
 <td><code>lt_label(list(names(x), toupper(names(x))))</code></td>
+<td><a class="cross-ref-sec" href="#sec:labels">1.3</a></td>
 </tr>
 <tr>
 <td><code>tab_stubhead(label)</code></td>
 <td><code>lt_label(&lt;first column&gt; = label)</code></td>
+<td><a class="cross-ref-sec" href="#sec:labels">1.3</a></td>
 </tr>
 <tr>
 <td><code>tab_footnote(footnote, cells_title(&quot;title&quot;))</code></td>
 <td><code>lt_footnote(text, &quot;title&quot;)</code></td>
+<td><a class="cross-ref-sec" href="#sec:footnote">5.1</a></td>
 </tr>
 <tr>
 <td><code>tab_footnote(footnote, cells_title(&quot;subtitle&quot;))</code></td>
 <td><code>lt_footnote(text, &quot;subtitle&quot;)</code></td>
+<td><a class="cross-ref-sec" href="#sec:footnote">5.1</a></td>
 </tr>
 <tr>
 <td><code>tab_footnote(footnote, cells_column_labels(col))</code></td>
 <td><code>lt_footnote(text, &quot;column&quot;, columns)</code></td>
+<td><a class="cross-ref-sec" href="#sec:footnote">5.1</a></td>
 </tr>
 <tr>
 <td><code>tab_footnote(footnote, cells_column_spanners(sp))</code></td>
 <td><code>lt_footnote(text, &quot;spanner&quot;, columns)</code></td>
+<td><a class="cross-ref-sec" href="#sec:footnote">5.1</a></td>
 </tr>
 <tr>
 <td><code>tab_footnote(footnote, cells_row_groups(grp))</code></td>
 <td><code>lt_footnote(text, &quot;group&quot;, columns, match=)</code></td>
+<td><a class="cross-ref-sec" href="#sec:footnote">5.1</a></td>
 </tr>
 <tr>
 <td><code>tab_footnote(footnote, cells_body(col, rows))</code></td>
 <td><code>lt_footnote(text, &quot;body&quot;, columns, rows)</code></td>
+<td><a class="cross-ref-sec" href="#sec:footnote">5.1</a></td>
 </tr>
 <tr>
 <td><code>tab_footnote(footnote)</code> (no location)</td>
 <td><code>lt_note(text)</code></td>
+<td><a class="cross-ref-sec" href="#sec:note">5.2</a></td>
 </tr>
 <tr>
 <td><code>tab_source_note(source_note=)</code></td>
 <td><code>lt_note(text)</code></td>
+<td><a class="cross-ref-sec" href="#sec:note">5.2</a></td>
 </tr>
 </tbody>
 </table>
 </div>
-<h3 id="sec:formatting-values"><span class="section-number">14.1.3</span> Formatting values</h3>
+<h3 id="sec:formatting-values_1"><span class="section-number">14.1.3</span> Formatting values</h3>
 <p><a class="cross-ref-tab" href="#tab:gt-format">11</a> covers formatting and substitution.</p>
 <div class="table" id="tab:gt-format">
 <div class="caption">
@@ -6296,48 +6331,59 @@ trying to say; the last one lists things <strong>lt</strong> can do that have no
 <tr>
 <th>gt</th>
 <th>lt</th>
+<th>Section</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>fmt_number(columns=, decimals=)</code></td>
 <td><code>lt_format(columns, decimals=)</code></td>
+<td><a class="cross-ref-sec" href="#sec:number">2.2</a></td>
 </tr>
 <tr>
 <td><code>fmt_percent(columns=)</code></td>
 <td><code>lt_format(columns, percent = TRUE)</code></td>
+<td><a class="cross-ref-sec" href="#sec:number">2.2</a></td>
 </tr>
 <tr>
 <td><code>fmt_currency(columns=, currency = &quot;USD&quot;)</code></td>
 <td><code>lt_format(columns, prefix = &quot;$&quot;)</code></td>
+<td><a class="cross-ref-sec" href="#sec:number">2.2</a></td>
 </tr>
 <tr>
 <td><code>fmt_number(sep_mark = &quot;,&quot;)</code></td>
 <td><code>lt_format(columns, big_mark = &quot;,&quot;)</code></td>
+<td><a class="cross-ref-sec" href="#sec:number">2.2</a></td>
 </tr>
 <tr>
 <td><code>fmt_integer(columns=)</code></td>
 <td><code>lt_format(columns, decimals = 0)</code></td>
+<td><a class="cross-ref-sec" href="#sec:number">2.2</a></td>
 </tr>
 <tr>
 <td><code>fmt_date()</code> / <code>fmt_time()</code> / <code>fmt_datetime()</code></td>
 <td><code>lt_date(columns, method=, locale=, options=)</code></td>
+<td><a class="cross-ref-sec" href="#sec:date">2.3</a></td>
 </tr>
 <tr>
 <td><code>sub_missing()</code> / <code>sub_zero()</code> / <code>sub_small_vals()</code></td>
 <td><code>lt_sub(missing=, zero=, small=)</code></td>
+<td><a class="cross-ref-sec" href="#sec:sub">2.4</a></td>
 </tr>
 <tr>
 <td><code>html(value)</code> (mark a value as raw HTML)</td>
 <td><code>I(value)</code> (title/labels/footnotes); <code>lt_html(columns)</code> for body cells</td>
+<td><a class="cross-ref-sec" href="#sec:html">5.3</a></td>
 </tr>
 <tr>
 <td><code>fmt_*()</code> applied to everything, by hand</td>
-<td>automatic: <code>lt(auto_format = TRUE)</code> (<a class="cross-ref-sec" href="#sec:auto">2.1</a>)</td>
+<td>automatic: <code>lt(auto_format = TRUE)</code></td>
+<td><a class="cross-ref-sec" href="#sec:auto">2.1</a></td>
 </tr>
 <tr>
 <td><code>cols_nanoplot()</code></td>
-<td><code>lt_sparkline()</code> (<a class="cross-ref-chp" href="#chp:plots">6</a>)</td>
+<td><code>lt_sparkline()</code></td>
+<td><a class="cross-ref-sec" href="#sec:sparkline">6.3</a></td>
 </tr>
 </tbody>
 </table>
@@ -6353,56 +6399,69 @@ trying to say; the last one lists things <strong>lt</strong> can do that have no
 <tr>
 <th>gt</th>
 <th>lt</th>
+<th>Section</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>cols_align(align=, columns=)</code></td>
 <td><code>lt_align(columns, align=)</code></td>
+<td><a class="cross-ref-sec" href="#sec:align">1.4</a></td>
 </tr>
 <tr>
 <td><code>cols_width(col ~ px(100))</code></td>
 <td><code>lt_width(col = &quot;100px&quot;)</code></td>
+<td><a class="cross-ref-sec" href="#sec:align">1.4</a></td>
 </tr>
 <tr>
 <td><code>cols_move(columns=, after=)</code> / <code>cols_move_to_start()</code></td>
 <td><code>lt_move(columns, after=)</code></td>
+<td><a class="cross-ref-sec" href="#sec:move-hide">3.3</a></td>
 </tr>
 <tr>
 <td><code>cols_merge(columns=, pattern=)</code></td>
 <td><code>lt_merge(columns, pattern=)</code></td>
+<td><a class="cross-ref-sec" href="#sec:merge">3.1</a></td>
 </tr>
 <tr>
 <td><code>cols_hide(columns)</code></td>
 <td><code>lt_hide(columns)</code></td>
+<td><a class="cross-ref-sec" href="#sec:move-hide">3.3</a></td>
 </tr>
 <tr>
 <td><code>tab_stub_indent(rows=, indent=)</code></td>
 <td><code>lt_indent(rows, level=)</code></td>
+<td><a class="cross-ref-sec" href="#sec:indent">3.6</a></td>
 </tr>
 <tr>
 <td><code>tab_style(style=, locations=)</code></td>
 <td><code>lt_style(columns=, rows=, ...)</code></td>
+<td><a class="cross-ref-sec" href="#sec:style-cells">4.1</a></td>
 </tr>
 <tr>
 <td><code>tab_options(table.width=)</code> and other table-level settings</td>
 <td><code>lt_wrap(style = &quot;width: ...&quot;)</code>, <code>lt_css(...)</code></td>
+<td><a class="cross-ref-sec" href="#sec:wrap">4.5</a>, <a class="cross-ref-sec" href="#sec:style-css">4.4</a></td>
 </tr>
 <tr>
 <td><code>opt_css(css=)</code></td>
 <td><code>lt_css(...)</code></td>
+<td><a class="cross-ref-sec" href="#sec:style-css">4.4</a></td>
 </tr>
 <tr>
 <td><code>opt_row_striping()</code></td>
-<td><code>lt_css(...)</code> (<a class="cross-ref-sec" href="#sec:recipe-stripe">14.3.1</a>)</td>
+<td><code>lt_css(...)</code></td>
+<td><a class="cross-ref-sec" href="#sec:recipe-stripe">14.3.1</a></td>
 </tr>
 <tr>
 <td><code>data_color()</code></td>
-<td><code>lt_color(columns, palette, domain)</code> (<a class="cross-ref-sec" href="#sec:style-color">4.3</a>)</td>
+<td><code>lt_color(columns, palette, domain)</code></td>
+<td><a class="cross-ref-sec" href="#sec:style-color">4.3</a></td>
 </tr>
 <tr>
 <td><code>summary_rows()</code> / <code>grand_summary_rows()</code></td>
-<td><code>lt_summary(fn, cols, by, grand)</code> (<a class="cross-ref-sec" href="#sec:summary">3.5</a>)</td>
+<td><code>lt_summary(fn, cols, by, grand)</code></td>
+<td><a class="cross-ref-sec" href="#sec:summary">3.5</a></td>
 </tr>
 </tbody>
 </table>
@@ -6420,32 +6479,39 @@ column menu, into <code>lt_interactive()</code> (<a class="cross-ref-tab" href="
 <tr>
 <th>gt</th>
 <th>lt</th>
+<th>Section</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>opt_interactive(use_sorting=, use_search=)</code></td>
 <td><code>lt_interactive(sort=, search=)</code></td>
+<td><a class="cross-ref-sec" href="#sec:sort">7.2.1</a>, <a class="cross-ref-sec" href="#sec:search">7.2.2</a></td>
 </tr>
 <tr>
 <td><code>opt_interactive(use_filters = TRUE)</code></td>
 <td><code>lt_interactive(filter = TRUE)</code> (or <code>&quot;auto&quot;</code>, the default)</td>
+<td><a class="cross-ref-sec" href="#sec:filter">7.3</a></td>
 </tr>
 <tr>
 <td><code>opt_interactive(use_pagination=, page_size_default = n)</code></td>
 <td><code>lt_interactive(pager = c(n, ...))</code></td>
+<td><a class="cross-ref-sec" href="#sec:paging">7.5</a></td>
 </tr>
 <tr>
 <td><code>opt_interactive(use_resizers = TRUE)</code></td>
 <td><code>lt_interactive(resize = TRUE)</code> (the default)</td>
+<td><a class="cross-ref-sec" href="#sec:columns">7.8</a></td>
 </tr>
 <tr>
 <td><code>cols_hide(columns)</code> (always hidden)</td>
 <td><code>lt_hide(columns)</code></td>
+<td><a class="cross-ref-sec" href="#sec:move-hide">3.3</a></td>
 </tr>
 <tr>
 <td>— (reader toggles columns)</td>
 <td><code>lt_interactive(hide=)</code> (a column menu)</td>
+<td><a class="cross-ref-sec" href="#sec:column-menu">7.8.2</a></td>
 </tr>
 </tbody>
 </table>
@@ -6461,20 +6527,24 @@ column menu, into <code>lt_interactive()</code> (<a class="cross-ref-tab" href="
 <tr>
 <th>gt</th>
 <th>lt</th>
+<th>Section</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>gtsave(x, file)</code></td>
 <td><code>lt_export(x, file)</code></td>
+<td><a class="cross-ref-sec" href="#sec:export">9.1</a></td>
 </tr>
 <tr>
 <td><code>gt_output()</code> (Shiny)</td>
 <td><code>lt_output()</code></td>
+<td><a class="cross-ref-sec" href="#sec:shiny-output">8.1</a></td>
 </tr>
 <tr>
 <td><code>render_gt()</code> (Shiny)</td>
 <td><code>render_lt()</code></td>
+<td><a class="cross-ref-sec" href="#sec:shiny-output">8.1</a></td>
 </tr>
 </tbody>
 </table>
@@ -6491,24 +6561,24 @@ have used <strong>DT</strong> or <strong>gtExtras</strong> for (<a class="cross-
 <tr>
 <th>You want …</th>
 <th>In lt</th>
-<th>Chapter</th>
+<th>Section</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>A forest plot or confidence intervals in cells</td>
 <td><code>lt_errorbar()</code></td>
-<td><a class="cross-ref-chp" href="#chp:plots">6</a></td>
+<td><a class="cross-ref-sec" href="#sec:errorbar">6.1</a></td>
 </tr>
 <tr>
 <td>Sparklines (lines or bars) in cells</td>
 <td><code>lt_sparkline()</code> (cf. <strong>gtExtras</strong>)</td>
-<td><a class="cross-ref-chp" href="#chp:plots">6</a></td>
+<td><a class="cross-ref-sec" href="#sec:sparkline">6.3</a></td>
 </tr>
 <tr>
 <td>Before/after dots on a shared scale</td>
 <td><code>lt_dotplot()</code></td>
-<td><a class="cross-ref-chp" href="#chp:plots">6</a></td>
+<td><a class="cross-ref-sec" href="#sec:dotplot">6.2</a></td>
 </tr>
 <tr>
 <td>Column types under the labels</td>
@@ -6518,27 +6588,27 @@ have used <strong>DT</strong> or <strong>gtExtras</strong> for (<a class="cross-
 <tr>
 <td>A search box that understands <code>price over 100, color is red or blue</code></td>
 <td><code>lt_interactive(search = )</code></td>
-<td><a class="cross-ref-chp" href="#chp:interactive">7</a></td>
+<td><a class="cross-ref-sec" href="#sec:query">7.2.3</a></td>
 </tr>
 <tr>
 <td>Per-column filters picked from the data (sliders, checklists)</td>
 <td><code>lt_interactive(filter = &quot;auto&quot;)</code></td>
-<td><a class="cross-ref-chp" href="#chp:interactive">7</a></td>
+<td><a class="cross-ref-sec" href="#sec:filter">7.3</a></td>
 </tr>
 <tr>
 <td>A mini histogram of each column</td>
 <td><code>lt_interactive(profile = TRUE)</code></td>
-<td><a class="cross-ref-chp" href="#chp:interactive">7</a></td>
+<td><a class="cross-ref-sec" href="#sec:profile">7.4</a></td>
 </tr>
 <tr>
 <td>Expandable row detail</td>
 <td><code>lt_interactive(detail = )</code></td>
-<td><a class="cross-ref-chp" href="#chp:interactive">7</a></td>
+<td><a class="cross-ref-sec" href="#sec:detail">7.9</a></td>
 </tr>
 <tr>
 <td>Download the filtered view as CSV or RTF</td>
 <td><code>lt_interactive(download = )</code></td>
-<td><a class="cross-ref-chp" href="#chp:interactive">7</a></td>
+<td><a class="cross-ref-sec" href="#sec:download">7.7</a></td>
 </tr>
 <tr>
 <td>A one-call data explorer</td>
@@ -6548,17 +6618,17 @@ have used <strong>DT</strong> or <strong>gtExtras</strong> for (<a class="cross-
 <tr>
 <td>Millions of rows (rows stay in R, pages are fetched)</td>
 <td><code>lt_serve()</code> (cf. <strong>DT</strong>’s server-side processing)</td>
-<td><a class="cross-ref-chp" href="#chp:interactive">7</a></td>
+<td><a class="cross-ref-sec" href="#sec:large-data">7.11</a></td>
 </tr>
 <tr>
 <td>An editable table as a Shiny input</td>
 <td><code>lt_input()</code> / <code>lt_update()</code> (cf. <strong>DT</strong>’s <code>editable</code>)</td>
-<td><a class="cross-ref-chp" href="#chp:shiny">8</a></td>
+<td><a class="cross-ref-sec" href="#sec:shiny-input">8.2</a>, <a class="cross-ref-sec" href="#sec:update">8.2.1</a></td>
 </tr>
 <tr>
 <td>The table as plain JSON, to embed elsewhere</td>
 <td><code>lt_spec()</code> / <code>lt_dependency()</code></td>
-<td><a class="cross-ref-chp" href="#chp:export">9</a></td>
+<td><a class="cross-ref-sec" href="#sec:spec">9.3</a></td>
 </tr>
 </tbody>
 </table>
@@ -6909,20 +6979,475 @@ lt(df) |&gt;
 })</script>
 <p>If your own package builds <strong>gt</strong> tables for its result classes, the next chapter
 shows how to offer <strong>lt</strong> tables the idiomatic way: with an S3 method for <code>lt()</code>
-(<a class="cross-ref-chp" href="#chp:extend">15</a>).</p>
+(<a class="cross-ref-chp" href="#chp:extend">16</a>).</p>
 <div class="chapter-after side side-right">
 </div>
 </article>
-<article class="chapter" data-source="site/book/15-extend.Rmd">
+<article class="chapter" data-source="site/book/15-dt.Rmd">
 <div class="chapter-before side side-right">
-<p><a href="https://github.com/yihui/lt/edit/main/site/book/15-extend.Rmd">Edit this chapter</a> on GitHub</p>
+<p><a href="https://github.com/yihui/lt/edit/main/site/book/15-dt.Rmd">Edit this chapter</a> on GitHub</p>
 </div>
-<h1 id="chp:extend"><span class="section-number main-number">15</span> Building on lt</h1>
+<h1 id="chp:dt"><span class="section-number main-number">15</span> Coming from DT</h1>
+<p>This chapter is a translation guide for moving from
+<a href="https://github.com/rstudio/DT/"><strong>DT</strong></a>’s <code>datatable()</code> to <strong>lt</strong>: the common
+calls, the different defaults, and the places where the two packages make
+different trade-offs.</p>
+<p><strong>DT</strong> is an R interface to the JavaScript
+<a href="https://datatables.net">DataTables</a> library. Its central object is an HTML
+widget, and most of its behavior is configured through the DataTables
+<code>options</code> list. <strong>lt</strong> starts with a table specification instead: the data and
+the operations applied to it are kept as ordinary R objects and serialized as
+JSON, which is rendered in the browser via the JavaScript <strong>lt</strong> runtime.</p>
+<p>This difference is visible in the API. In <strong>DT</strong>, interactivity is mostly a
+collection of DataTables options and extensions. In <strong>lt</strong>, the common
+interactive features have named arguments in one function,
+<code>lt_interactive()</code>.</p>
+<h2 id="sec:dt-mapping"><span class="section-number">15.1</span> The phrasebook</h2>
+<h3 id="sec:building-the-table_2"><span class="section-number">15.1.1</span> Building the table</h3>
+<p><a class="cross-ref-tab" href="#tab:dt-build">16</a> maps the basic constructor and the most common display arguments.</p>
+<div class="table" id="tab:dt-build">
+<div class="caption">
+<p><span class="ref-number-tab">16</span> Building a table: <strong>DT</strong> and <strong>lt</strong>.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>DT</th>
+<th>lt</th>
+<th>Section</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>datatable(x)</code></td>
+<td><code>lt(x)</code></td>
+<td><a class="cross-ref-sec" href="#sec:verbs">1.1</a></td>
+</tr>
+<tr>
+<td><code>rownames = FALSE</code></td>
+<td>row names are not shown; make them a column if needed</td>
+<td><a class="cross-ref-sec" href="#sec:printing">1.7</a></td>
+</tr>
+<tr>
+<td><code>colnames = c(&quot;A&quot;, &quot;B&quot;)</code></td>
+<td><code>lt_label(a = &quot;A&quot;, b = &quot;B&quot;)</code></td>
+<td><a class="cross-ref-sec" href="#sec:labels">1.3</a></td>
+</tr>
+<tr>
+<td><code>caption = &quot;Results&quot;</code></td>
+<td><code>lt_header(title = &quot;Results&quot;)</code></td>
+<td><a class="cross-ref-sec" href="#sec:labels">1.3</a></td>
+</tr>
+<tr>
+<td><code>escape = TRUE</code></td>
+<td>the default; use <code>lt_html()</code> only for trusted body HTML</td>
+<td><a class="cross-ref-sec" href="#sec:html">5.3</a></td>
+</tr>
+<tr>
+<td><code>options = list(...)</code></td>
+<td>named arguments of <code>lt_interactive()</code> or an <code>lt_*()</code> verb</td>
+<td><a class="cross-ref-sec" href="#sec:dt-mapping">15.1</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>For example, this <strong>DT</strong> table has a caption and renamed columns:</p>
+<pre><code class="language-r">DT::datatable(
+  iris, colnames = c(&quot;Sepal length&quot; = &quot;Sepal.Length&quot;),
+  caption = &quot;Iris measurements&quot;
+)
+</code></pre>
+<p>The equivalent <strong>lt</strong> code is:</p>
+<pre><code class="language-r">lt(iris) |&gt;
+  lt_label(Sepal.Length = &quot;Sepal length&quot;) |&gt;
+  lt_header(title = &quot;Iris measurements&quot;)
+</code></pre>
+<p>Use <code>lt_html()</code> when a whole body column contains trusted HTML. This is
+deliberate: escaping table content is the safe default, particularly in
+dynamic applications. For a title, label, or note that contains intentional
+HTML, wrap the value in <code>I()</code>.</p>
+<p><strong>DT</strong> shows row names by default when they exist. <strong>lt</strong> does not invent a
+row-name column: if row names are part of the table’s meaning, make them an
+ordinary column first.</p>
+<pre><code class="language-r">iris2 = cbind(name = rownames(iris), iris)
+rownames(iris2) = NULL
+lt(iris2) |&gt; lt_label(name = &quot;Sample&quot;)
+</code></pre>
+<h3 id="sec:sorting-searching-filtering-and-paging"><span class="section-number">15.1.2</span> Sorting, searching, filtering, and paging</h3>
+<p><a class="cross-ref-tab" href="#tab:dt-interactive">17</a> maps the most common DataTables options to named <strong>lt</strong>
+arguments.</p>
+<div class="table" id="tab:dt-interactive">
+<div class="caption">
+<p><span class="ref-number-tab">17</span> Interactive options: <strong>DT</strong> and <strong>lt</strong>.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>DT</th>
+<th>lt</th>
+<th>Section</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>options$ordering = FALSE</code></td>
+<td><code>lt_interactive(sort = FALSE)</code></td>
+<td><a class="cross-ref-sec" href="#sec:sort">7.2.1</a></td>
+</tr>
+<tr>
+<td><code>options$searching = FALSE</code></td>
+<td><code>lt_interactive(search = FALSE)</code></td>
+<td><a class="cross-ref-sec" href="#sec:search">7.2.2</a></td>
+</tr>
+<tr>
+<td><code>options$pageLength = 25</code></td>
+<td><code>lt_interactive(pager = 25)</code></td>
+<td><a class="cross-ref-sec" href="#sec:paging">7.5</a></td>
+</tr>
+<tr>
+<td><code>options$lengthMenu = c(10, 25, 50)</code></td>
+<td><code>lt_interactive(pager = c(10, 25, 50))</code></td>
+<td><a class="cross-ref-sec" href="#sec:paging">7.5</a></td>
+</tr>
+<tr>
+<td><code>filter = &quot;top&quot;</code> / <code>&quot;bottom&quot;</code></td>
+<td><code>lt_interactive(filter = TRUE)</code></td>
+<td><a class="cross-ref-sec" href="#sec:filter">7.3</a></td>
+</tr>
+<tr>
+<td>no filters</td>
+<td><code>lt_interactive(filter = FALSE)</code></td>
+<td><a class="cross-ref-sec" href="#sec:filter">7.3</a></td>
+</tr>
+<tr>
+<td><code>options$columnDefs</code> with <code>visible = FALSE</code></td>
+<td><code>lt_hide()</code></td>
+<td><a class="cross-ref-sec" href="#sec:move-hide">3.3</a></td>
+</tr>
+<tr>
+<td><code>options$autoWidth = FALSE</code></td>
+<td>no direct equivalent; set widths with <code>lt_width()</code></td>
+<td><a class="cross-ref-sec" href="#sec:align">1.4</a></td>
+</tr>
+<tr>
+<td>no equivalent in DT’s bundled API</td>
+<td><code>lt_interactive(resize = TRUE)</code></td>
+<td><a class="cross-ref-sec" href="#sec:columns">7.8</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>lt_interactive()</code> supplies sorting, a table-wide search box, per-column
+filters, paging, and resizable columns in one place. Its filters can also be
+typed: <code>&quot;select&quot;</code> makes a value menu, <code>&quot;range&quot;</code> makes a numeric or date range
+slider, and <code>&quot;checklist&quot;</code> makes a checklist. <code>&quot;auto&quot;</code> chooses a useful
+control from the column’s data.</p>
+<pre><code class="language-r">lt(iris) |&gt; lt_interactive(
+  sort = ~ Species + -Petal.Length,
+  search = TRUE,
+  filter = list(
+    Species = &quot;select&quot;,
+    Sepal.Length = &quot;range&quot;,
+    TRUE
+  ),
+  pager = c(10, 25, Inf)
+)
+</code></pre>
+<p>The initial sort in this example is by <code>Species</code>, then by descending
+<code>Petal.Length</code>. Unlike a DataTables column index, a one-sided formula names
+columns directly and remains readable when the table changes.</p>
+<h3 id="sec:dt-extensions"><span class="section-number">15.1.3</span> DT extensions</h3>
+<p>The <strong>DT</strong> package bundles DataTables extensions; <a class="cross-ref-tab" href="#tab:dt-extensions">18</a> summarizes
+the ones supported by <strong>DT</strong>.</p>
+<div class="table" id="tab:dt-extensions">
+<div class="caption">
+<p><span class="ref-number-tab">18</span> DataTables extensions and their <strong>lt</strong> counterparts.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>DT extension</th>
+<th>What it does</th>
+<th>lt counterpart</th>
+<th>Section</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AutoFill</code></td>
+<td>Drag a cell handle to fill values</td>
+<td>No direct equivalent; use <code>lt_input()</code> for editing</td>
+<td><a class="cross-ref-sec" href="#sec:shiny-input">8.2</a></td>
+</tr>
+<tr>
+<td><code>Buttons</code></td>
+<td>Copy, export, print, and column-visibility buttons</td>
+<td><code>lt_interactive(download = TRUE)</code>, <code>lt_export()</code>, or <code>lt_interactive(hide = NA)</code>; no general button API</td>
+<td><a class="cross-ref-sec" href="#sec:download">7.7</a>, <a class="cross-ref-sec" href="#sec:export">9.1</a>, <a class="cross-ref-sec" href="#sec:column-menu">7.8.2</a></td>
+</tr>
+<tr>
+<td><code>ColReorder</code></td>
+<td>Drag headers to reorder columns</td>
+<td><code>lt_move()</code> changes the initial order; no reader-dragged reorder</td>
+<td><a class="cross-ref-sec" href="#sec:move-hide">3.3</a></td>
+</tr>
+<tr>
+<td><code>DateTime</code></td>
+<td>Date/time picker used by extensions</td>
+<td><code>lt_date()</code> formats dates; <code>lt_interactive(filter = &quot;auto&quot;)</code> supplies date filters</td>
+<td><a class="cross-ref-sec" href="#sec:date">2.3</a>, <a class="cross-ref-sec" href="#sec:filter">7.3</a></td>
+</tr>
+<tr>
+<td><code>FixedColumns</code></td>
+<td>Keep columns visible during horizontal scrolling</td>
+<td>No direct equivalent</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>FixedHeader</code></td>
+<td>Keep the header visible while scrolling</td>
+<td>default in <code>lt()</code></td>
+<td><a class="cross-ref-sec" href="#sec:scroll-box">7.6</a></td>
+</tr>
+<tr>
+<td><code>KeyTable</code></td>
+<td>Keyboard navigation between cells</td>
+<td>No direct equivalent</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Responsive</code></td>
+<td>Collapse columns on narrow screens</td>
+<td><code>lt_interactive(hide = NA)</code> gives manual visibility control; no automatic collapse</td>
+<td><a class="cross-ref-sec" href="#sec:column-menu">7.8.2</a></td>
+</tr>
+<tr>
+<td><code>RowGroup</code></td>
+<td>Display grouped rows</td>
+<td><code>lt_group()</code></td>
+<td><a class="cross-ref-sec" href="#sec:group">3.4</a></td>
+</tr>
+<tr>
+<td><code>RowReorder</code></td>
+<td>Drag rows into a new order</td>
+<td>No direct equivalent</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Scroller</code></td>
+<td>Virtual scrolling for large client-side tables</td>
+<td><code>lt_serve()</code> fetches pages from the server instead</td>
+<td><a class="cross-ref-sec" href="#sec:large-data">7.11</a></td>
+</tr>
+<tr>
+<td><code>SearchBuilder</code></td>
+<td>Build compound search expressions through a UI</td>
+<td><code>lt_interactive(search = TRUE, filter = &quot;auto&quot;)</code>; no builder UI</td>
+<td><a class="cross-ref-sec" href="#sec:query">7.2.3</a>, <a class="cross-ref-sec" href="#sec:filter">7.3</a></td>
+</tr>
+<tr>
+<td><code>SearchPanes</code></td>
+<td>Filter through a set of value panes</td>
+<td><code>lt_interactive(filter = &quot;checklist&quot;)</code> or <code>&quot;select&quot;</code></td>
+<td><a class="cross-ref-sec" href="#sec:filter">7.3</a></td>
+</tr>
+<tr>
+<td><code>Select</code></td>
+<td>Select rows, columns, or cells</td>
+<td>No direct equivalent</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>StateRestore</code></td>
+<td>Save and restore named table states</td>
+<td>No direct equivalent</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><a class="cross-ref-tab" href="#tab:dt-extensions">18</a> gives the closest <strong>lt</strong> feature, not necessarily
+identical behavior. For example, <code>lt_serve()</code> and <code>Scroller</code> both help with
+large data,
+but <strong>lt</strong> requests pages explicitly whereas Scroller renders a virtual
+scrolling viewport. Likewise, <code>lt_move()</code> sets a table’s layout in R; it does
+not add a drag handle to the header.</p>
+<h3 id="sec:formatting-values_2"><span class="section-number">15.1.4</span> Formatting values</h3>
+<p><strong>DT</strong> formatting helpers modify the widget’s display through JavaScript
+renderers. <strong>lt</strong> records formatting instructions in the table specification,
+so the raw values remain available to the browser. The common mappings are in
+<a class="cross-ref-tab" href="#tab:dt-format">19</a>.</p>
+<div class="table" id="tab:dt-format">
+<div class="caption">
+<p><span class="ref-number-tab">19</span> Formatting values: <strong>DT</strong> and <strong>lt</strong>.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>DT</th>
+<th>lt</th>
+<th>Section</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>formatRound(&quot;x&quot;, 2)</code></td>
+<td><code>lt_format(~ x, decimals = 2)</code></td>
+<td><a class="cross-ref-sec" href="#sec:number">2.2</a></td>
+</tr>
+<tr>
+<td><code>formatPercentage(&quot;x&quot;, 1)</code></td>
+<td><code>lt_format(~ x, decimals = 1, percent = TRUE)</code></td>
+<td><a class="cross-ref-sec" href="#sec:number">2.2</a></td>
+</tr>
+<tr>
+<td><code>formatCurrency(&quot;x&quot;, &quot;$&quot;, 2)</code></td>
+<td><code>lt_format(~ x, decimals = 2, prefix = &quot;$&quot;)</code></td>
+<td><a class="cross-ref-sec" href="#sec:number">2.2</a></td>
+</tr>
+<tr>
+<td><code>formatString(&quot;x&quot;, prefix = &quot;$&quot;)</code></td>
+<td><code>lt_format(~ x, prefix = &quot;$&quot;)</code></td>
+<td><a class="cross-ref-sec" href="#sec:number">2.2</a></td>
+</tr>
+<tr>
+<td><code>formatDate(&quot;date&quot;, ...)</code></td>
+<td><code>lt_date(~ date, ...)</code></td>
+<td><a class="cross-ref-sec" href="#sec:date">2.3</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>For example:</p>
+<pre><code class="language-r">lt(iris) |&gt; lt_format(~ Sepal.Length + Sepal.Width, decimals = 2)
+</code></pre>
+<h3 id="sec:styles-and-conditional-colors"><span class="section-number">15.1.5</span> Styles and conditional colors</h3>
+<p><strong>DT</strong> uses <code>formatStyle()</code> and <code>styleInterval()</code> to add CSS to cells. <strong>lt</strong>
+uses <code>lt_style()</code> for cell or row styles and <code>lt_color()</code> for values mapped to
+a palette. The selection interface is formula-based, so the rule remains
+independent of column positions.</p>
+<pre><code class="language-r"># DT
+DT::datatable(iris) |&gt;
+  DT::formatStyle(
+    &quot;Sepal.Length&quot;,
+    backgroundColor = DT::styleInterval(6, c(&quot;white&quot;, &quot;lightblue&quot;))
+  )
+
+# lt
+lt(iris) |&gt;
+  lt_color(~ Sepal.Length, palette = c(&quot;white&quot;, &quot;lightblue&quot;),
+    domain = c(4, 8))
+</code></pre>
+<p>For a fixed CSS declaration, use <code>lt_style()</code>:</p>
+<pre><code class="language-r">lt(iris) |&gt; lt_style(~ Species, bold = TRUE)
+</code></pre>
+<p>For table-wide CSS, <code>lt_css()</code> is usually a better fit than repeating a style
+on every cell. See <a class="cross-ref-chp" href="#chp:style">4</a> for the full styling vocabulary.</p>
+<h2 id="sec:dt-server"><span class="section-number">15.2</span> Server-side data and large tables</h2>
+<p><code>datatable(..., server = TRUE)</code> keeps the data on the server and asks
+DataTables for the current page. The corresponding <strong>lt</strong> operation is
+<code>lt_serve()</code>: the browser sends its sort, filter, search, and page state, and
+the server returns only the rows needed for that view. See <a class="cross-ref-sec" href="#sec:large-data">7.11</a>.</p>
+<p>In a Shiny app, use <code>render_lt()</code> instead. <strong>lt</strong> registers the data endpoint
+with the current Shiny session, so no separate local server is started. This
+is described in <a class="cross-ref-sec" href="#sec:serve">8.3</a> and <a class="cross-ref-sec" href="#sec:shiny-output">8.1</a>.</p>
+<p><code>lt_serve()</code> is intentionally narrower than a general DataTables server
+endpoint. It is designed for <strong>lt</strong>’s own sorting, searching, filters, and
+pager, and does not support row groups, indentation, or row-specific styles in
+server mode. For custom backends, pass <code>url</code> and the column summaries required
+by the interactive controls.</p>
+<h2 id="sec:dt-shiny"><span class="section-number">15.3</span> Shiny outputs, selection, and editing</h2>
+<p><a class="cross-ref-tab" href="#tab:dt-shiny">20</a> maps the output bindings between <strong>DT</strong> and <strong>lt</strong>.</p>
+<div class="table" id="tab:dt-shiny">
+<div class="caption">
+<p><span class="ref-number-tab">20</span> Shiny bindings: <strong>DT</strong> and <strong>lt</strong>.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>DT</th>
+<th>lt</th>
+<th>Section</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DTOutput(&quot;tbl&quot;)</code></td>
+<td><code>lt_output(&quot;tbl&quot;)</code></td>
+<td><a class="cross-ref-sec" href="#sec:shiny-output">8.1</a></td>
+</tr>
+<tr>
+<td><code>renderDT(expr)</code></td>
+<td><code>render_lt(expr)</code></td>
+<td><a class="cross-ref-sec" href="#sec:shiny-output">8.1</a></td>
+</tr>
+<tr>
+<td><code>replaceData(proxy, data)</code></td>
+<td>closest counterpart: <code>lt_update(session, inputId, data)</code> for replacing an editable table; no proxy equivalent</td>
+<td><a class="cross-ref-sec" href="#sec:update">8.2.1</a></td>
+</tr>
+<tr>
+<td><code>editable = TRUE</code></td>
+<td><code>lt_input(inputId, data)</code></td>
+<td><a class="cross-ref-sec" href="#sec:shiny-input">8.2</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>An editable <strong>DT</strong> table is normally read through <code>input$tbl_cell_edit</code> and
+updated with a proxy. <strong>lt</strong> offers a simpler whole-table input: edits arrive
+as a data frame in <code>input$tbl</code>, and <code>lt_update()</code> replaces the table.</p>
+<pre><code class="language-r">ui = shiny::fluidPage(
+  lt_input(&quot;tbl&quot;, iris[1:6, ], &quot;Edit the measurements:&quot;,
+    columns = ~ Sepal.Length + Sepal.Width),
+  shiny::verbatimTextOutput(&quot;value&quot;)
+)
+
+server = function(input, output, session) {
+  output$value = shiny::renderPrint(input$tbl)
+}
+</code></pre>
+<p>There is no direct equivalent of <strong>DT</strong>’s row, column, or cell selection input.</p>
+<h2 id="sec:dt-demo"><span class="section-number">15.4</span> A runnable migration</h2>
+<p>Here is a compact <strong>DT</strong> table with the usual features:</p>
+<pre><code class="language-r">DT::datatable(
+  iris,
+  filter = &quot;top&quot;,
+  options = list(pageLength = 10, lengthMenu = c(10, 25, 50))
+) |&gt;
+  DT::formatRound(c(&quot;Sepal.Length&quot;, &quot;Sepal.Width&quot;), 2) |&gt;
+  DT::formatStyle(
+    &quot;Petal.Length&quot;,
+    backgroundColor = DT::styleInterval(3, c(&quot;white&quot;, &quot;lightyellow&quot;))
+  )
+</code></pre>
+<p>The <strong>lt</strong> version keeps the same data, formatting, filtering, and conditional
+color while making the interactive behavior explicit:</p>
+<pre><code class="language-r">lt(iris) |&gt;
+  lt_format(~ Sepal.Length + Sepal.Width, decimals = 2) |&gt;
+  lt_color(~ Petal.Length, palette = c(&quot;white&quot;, &quot;lightyellow&quot;),
+    domain = c(1, 7)) |&gt;
+  lt_interactive(
+    filter = &quot;auto&quot;,
+    pager = c(10, 25, 50)
+  )
+</code></pre>
+<p>That is the main migration pattern: move DataTables options to named
+<code>lt_interactive()</code> arguments, move display helpers to the corresponding
+<code>lt_*()</code> verbs.</p>
+<div class="chapter-after side side-right">
+</div>
+</article>
+<article class="chapter" data-source="site/book/16-extend.Rmd">
+<div class="chapter-before side side-right">
+<p><a href="https://github.com/yihui/lt/edit/main/site/book/16-extend.Rmd">Edit this chapter</a> on GitHub</p>
+</div>
+<h1 id="chp:extend"><span class="section-number main-number">16</span> Building on lt</h1>
 <p>Sooner or later, a package author wants to print their own objects as tables: a
 model summary, a design object, a study result. This chapter is for you. The good
 news is that <strong>lt</strong> was built to be extended, and the whole recipe fits on one
 page.</p>
-<h2 id="sec:generic"><span class="section-number">15.1</span> Why <code>lt()</code> is an S3 generic</h2>
+<h2 id="sec:generic"><span class="section-number">16.1</span> Why <code>lt()</code> is an S3 generic</h2>
 <p><code>gt::gt()</code> is not an S3 generic; it is a plain function. A package that wants
 <code>gt()</code>-style output for its own object classes therefore has nowhere to hang a
 method. Both <strong>gsDesign</strong> and <strong>gsDesign2</strong> worked around this the same way: each
@@ -6942,7 +7467,7 @@ function you can call on “whatever table-like object I have”.</p>
 <p>Extending it to a custom class means defining a method. Users then call the one
 verb they already know, <code>lt(x)</code>, on any object, yours included. No new generic, no
 name collisions, and <code>summary() |&gt; lt()</code> reads the same everywhere.</p>
-<h2 id="sec:ship"><span class="section-number">15.2</span> Shipping lt methods from your package</h2>
+<h2 id="sec:ship"><span class="section-number">16.2</span> Shipping lt methods from your package</h2>
 <p>The pattern <strong>gsDesign2</strong> and <strong>gsDesign</strong> settled on has two steps.</p>
 <ol>
 <li>
@@ -7010,7 +7535,7 @@ and <code>show_types</code> stay available to the caller.</p>
 hard-coding them, and let the caller switch them off.</p>
 </li>
 </ul>
-<h2 id="sec:embed-pointer"><span class="section-number">15.3</span> Embedding tables in other widgets</h2>
+<h2 id="sec:embed-pointer"><span class="section-number">16.3</span> Embedding tables in other widgets</h2>
 <p>Methods return tables for R to print. If instead you need an <strong>lt</strong> table <em>inside</em>
 another HTML widget (a <strong>reactable</strong> cell, a tooltip, a custom htmlwidget), use
 <code>lt_spec()</code> and <code>lt_dependency()</code> to ship the table as JSON and render it in the

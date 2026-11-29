@@ -122,7 +122,8 @@ text. It is called after numeric formatting, including <code>prefix</code> and
   share = c(0.1234, 0.0567, 0.8199),
   rate = c(12.34, 5.67, 81.99),
   mass = c(123456.7, 98765.43, 1234.567),
-  weight = c(1250, 340.5, 89.12)
+  weight = c(1250, 340.5, 89.12),
+  amount = c(1234.5, -1234.5, 0)
 )
 lt(d) |&gt;
   # decimals, a thousands mark, and a prefix
@@ -132,7 +133,9 @@ lt(d) |&gt;
   lt_format(~ rate, decimals = 1, percent = &quot;%&quot;) |&gt;
   # significant digits: 123456.7 becomes 123000
   lt_format(~ mass, sig_digits = 3) |&gt;
-  lt_format(~ weight, decimals = 1, suffix = &quot; kg&quot;)
+  lt_format(~ weight, decimals = 1, suffix = &quot; kg&quot;) |&gt;
+  lt_format(~ amount, decimals = 2, big_mark = &quot;,&quot;,
+    transform = &quot;(v, s) =&gt; v &lt; 0 ? `(${s.replace(/^−/, '')})` : s&quot;)
 </code></pre>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.16.10/css/lt.min.css">
 <script>((window.LT=window.LT||{}).q=window.LT.q||[]).push({s:document.currentScript,d:
@@ -143,7 +146,8 @@ lt(d) |&gt;
     "share": [0.1234, 0.0567, 0.8199],
     "rate": [12.34, 5.67, 81.99],
     "mass": [123456.7, 98765.43, 1234.567],
-    "weight": [1250, 340.5, 89.12]
+    "weight": [1250, 340.5, 89.12],
+    "amount": [1234.5, -1234.5, 0]
   },
   "ops": [
     {
@@ -175,33 +179,18 @@ lt(d) |&gt;
       "columns": ["weight"],
       "decimals": 1,
       "suffix": " kg"
-    }
-  ]
-}
-})</script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.16.10/js/lt.min.js" defer></script>
-<pre><code class="language-r"># conditional display transform; numeric values remain numeric
-d = data.frame(amount = c(1234.5, -1234.5, 0))
-lt(d) |&gt;
-  lt_format(~ amount, decimals = 2, big_mark = &quot;,&quot;,
-    transform = &quot;(v, s) =&gt; v &lt; 0 ? '(' + s.replace(/^−/, '') + ')' : s&quot;)
-</code></pre>
-<script>((window.LT=window.LT||{}).q=window.LT.q||[]).push({s:document.currentScript,d:
-{
-  "data": {
-    "amount": [1234.5, -1234.5, 0]
-  },
-  "ops": [
+    },
     {
       "type": "fmt_number",
       "columns": ["amount"],
       "decimals": 2,
       "big_mark": ",",
-      "transform": "(v, s) => v < 0 ? '(' + s.replace(/^−/, '') + ')' : s"
+      "transform": "(v, s) => v < 0 ? `(${s.replace(/^−/, '')})` : s"
     }
   ]
 }
 })</script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.16.10/js/lt.min.js" defer></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.16.10/css/manual.min.css">
 
 </article>
