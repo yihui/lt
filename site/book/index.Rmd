@@ -93,6 +93,9 @@ I don't want to match **gt** or **DT** feature for feature. I want to cover the
 table structure most reports actually need, and to show that if you are willing
 to trust HTML, you can go a remarkably long way with remarkably little.
 
+The source code of this package is on GitHub: https://github.com/yihui/lt.
+Contributions are welcome via pull requests or issues.
+
 ## How it works
 
 ```{pele}
