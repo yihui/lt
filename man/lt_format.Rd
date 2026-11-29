@@ -66,7 +66,8 @@ d = data.frame(
   share = c(0.1234, 0.0567, 0.8199),
   rate = c(12.34, 5.67, 81.99),
   mass = c(123456.7, 98765.43, 1234.567),
-  weight = c(1250, 340.5, 89.12)
+  weight = c(1250, 340.5, 89.12),
+  amount = c(1234.5, -1234.5, 0)
 )
 lt(d) |>
   # decimals, a thousands mark, and a prefix
@@ -76,10 +77,7 @@ lt(d) |>
   lt_format(~ rate, decimals = 1, percent = "\%") |>
   # significant digits: 123456.7 becomes 123000
   lt_format(~ mass, sig_digits = 3) |>
-  lt_format(~ weight, decimals = 1, suffix = " kg")
-# conditional display transform; numeric values remain numeric
-d = data.frame(amount = c(1234.5, -1234.5, 0))
-lt(d) |>
+  lt_format(~ weight, decimals = 1, suffix = " kg") |>
   lt_format(~ amount, decimals = 2, big_mark = ",",
-    transform = "(v, s) => v < 0 ? '(' + s.replace(/^−/, '') + ')' : s")
+    transform = "(v, s) => v < 0 ? `(${s.replace(/^−/, '')})` : s")
 }

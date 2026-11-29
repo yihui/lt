@@ -118,7 +118,7 @@ assert("fmt_number supports conditional display transforms", {
     ops = list(list(
       type = "fmt_number", columns = list("amount"),
       decimals = 2, big_mark = ",",
-      transform = "(v, s) => v < 0 ? '(' + s.replace(/^−/, '') + ')' : s"
+      transform = "(v, s) => v < 0 ? `(${s.replace(/^−/, '')})` : s"
     ))
   ))
   (has_match(html, '>1,234\\.50</td>.*>\\(1,234\\.50\\)</td>.*>0\\.00</td>'))

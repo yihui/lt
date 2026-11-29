@@ -23,6 +23,6 @@ lt(d) |>
   lt_format(~ Mass, sig_digits = 3) |>
   lt_format(~ Weight, decimals = 1, suffix = " kg") |>
   lt_format(~ Amount, decimals = 2, big_mark = ",",
-    transform = "(v, s) => v < 0 ? '(' + s.replace(/^−/, '') + ')' : s"
+    transform = "(v, s) => v < 0 ? `(${s.replace(/^−/, '')})` : s"
   )
 ```
