@@ -28,14 +28,14 @@ interactive features have named arguments in one function,
 [ ](#@tab:dt-build) Building a table: **DT** and **lt**.
 :::
 
-| DT | lt |
-|------------------------------------|--------------------------------------------|
-| `datatable(x)` | `lt(x)` (@sec:verbs) |
-| `rownames = FALSE` | row names are not shown; make them a column if needed (@sec:printing) |
-| `colnames = c("A", "B")` | `lt_label(a = "A", b = "B")` (@sec:labels) |
-| `caption = "Results"` | `lt_header(title = "Results")` (@sec:labels) |
-| `escape = TRUE` | the default; use `lt_html()` only for trusted body HTML (@sec:html) |
-| `options = list(...)` | named arguments of `lt_interactive()` or an `lt_*()` verb (@sec:dt-mapping) |
+| DT | lt | Section |
+|------------------------------------|--------------------------------------------|-----------------|
+| `datatable(x)` | `lt(x)` | @sec:verbs |
+| `rownames = FALSE` | row names are not shown; make them a column if needed | @sec:printing |
+| `colnames = c("A", "B")` | `lt_label(a = "A", b = "B")` | @sec:labels |
+| `caption = "Results"` | `lt_header(title = "Results")` | @sec:labels |
+| `escape = TRUE` | the default; use `lt_html()` only for trusted body HTML | @sec:html |
+| `options = list(...)` | named arguments of `lt_interactive()` or an `lt_*()` verb | @sec:dt-mapping |
 ::::
 
 For example, this **DT** table has a caption and renamed columns:
@@ -80,17 +80,17 @@ arguments.
 [ ](#@tab:dt-interactive) Interactive options: **DT** and **lt**.
 :::
 
-| DT | lt |
-|------------------------------------|--------------------------------------------|
-| `options$ordering = FALSE` | `lt_interactive(sort = FALSE)` (@sec:sort) |
-| `options$searching = FALSE` | `lt_interactive(search = FALSE)` (@sec:search) |
-| `options$pageLength = 25` | `lt_interactive(pager = 25)` (@sec:paging) |
-| `options$lengthMenu = c(10, 25, 50)` | `lt_interactive(pager = c(10, 25, 50))` (@sec:paging) |
-| `filter = "top"` / `"bottom"` | `lt_interactive(filter = TRUE)` (@sec:filter) |
-| no filters | `lt_interactive(filter = FALSE)` (@sec:filter) |
-| `options$columnDefs` with `visible = FALSE` | `lt_hide()` (@sec:columns) |
-| `options$autoWidth = FALSE` | no direct equivalent; set widths with `lt_width()` (@sec:align) |
-| no equivalent in DT's bundled API | `lt_interactive(resize = TRUE)` (@sec:columns) |
+| DT | lt | Section |
+|------------------------------------|--------------------------------------------|------------------|
+| `options$ordering = FALSE` | `lt_interactive(sort = FALSE)` | @sec:sort |
+| `options$searching = FALSE` | `lt_interactive(search = FALSE)` | @sec:search |
+| `options$pageLength = 25` | `lt_interactive(pager = 25)` | @sec:paging |
+| `options$lengthMenu = c(10, 25, 50)` | `lt_interactive(pager = c(10, 25, 50))` | @sec:paging |
+| `filter = "top"` / `"bottom"` | `lt_interactive(filter = TRUE)` | @sec:filter |
+| no filters | `lt_interactive(filter = FALSE)` | @sec:filter |
+| `options$columnDefs` with `visible = FALSE` | `lt_hide()` | @sec:move-hide |
+| `options$autoWidth = FALSE` | no direct equivalent; set widths with `lt_width()` | @sec:align |
+| no equivalent in DT's bundled API | `lt_interactive(resize = TRUE)` | @sec:columns |
 ::::
 
 `lt_interactive()` supplies sorting, a table-wide search box, per-column
@@ -126,23 +126,23 @@ the ones supported by **DT**.
 [ ](#@tab:dt-extensions) DataTables extensions and their **lt** counterparts.
 :::
 
-| DT extension | What it does | lt counterpart |
-|------------------------------------|--------------------------------------------|--------------------------------------------|
-| `AutoFill` | Drag a cell handle to fill values | No direct equivalent; use `lt_input()` for editing (@sec:shiny-input) |
-| `Buttons` | Copy, export, print, and column-visibility buttons | `lt_interactive(download = TRUE)` (@sec:download), `lt_export()` (@sec:export), or `lt_interactive(hide = NA)` (@sec:column-menu); no general button API |
-| `ColReorder` | Drag headers to reorder columns | `lt_move()` changes the initial order; no reader-dragged reorder (@sec:move-hide) |
-| `DateTime` | Date/time picker used by extensions | `lt_date()` formats dates (@sec:date); `lt_interactive(filter = "auto")` supplies date filters (@sec:filter) |
-| `FixedColumns` | Keep columns visible during horizontal scrolling | No direct equivalent |
-| `FixedHeader` | Keep the header visible while scrolling | default in `lt()`; see @sec:scroll-box |
-| `KeyTable` | Keyboard navigation between cells | No direct equivalent |
-| `Responsive` | Collapse columns on narrow screens | `lt_interactive(hide = NA)` gives manual visibility control (@sec:column-menu); no automatic collapse |
-| `RowGroup` | Display grouped rows | `lt_group()` (@sec:group) |
-| `RowReorder` | Drag rows into a new order | No direct equivalent |
-| `Scroller` | Virtual scrolling for large client-side tables | `lt_serve()` fetches pages from the server instead (@sec:large-data) |
-| `SearchBuilder` | Build compound search expressions through a UI | `lt_interactive(search = TRUE, filter = "auto")` (@sec:query, @sec:filter); no builder UI |
-| `SearchPanes` | Filter through a set of value panes | `lt_interactive(filter = "checklist")` or `"select"` (@sec:filter) |
-| `Select` | Select rows, columns, or cells | No direct equivalent |
-| `StateRestore` | Save and restore named table states | No direct equivalent |
+| DT extension | What it does | lt counterpart | Section |
+|------------------------------------|--------------------------------------------|--------------------------------------------|------------------------|
+| `AutoFill` | Drag a cell handle to fill values | No direct equivalent; use `lt_input()` for editing | @sec:shiny-input |
+| `Buttons` | Copy, export, print, and column-visibility buttons | `lt_interactive(download = TRUE)`, `lt_export()`, or `lt_interactive(hide = NA)`; no general button API | @sec:download, @sec:export, @sec:column-menu |
+| `ColReorder` | Drag headers to reorder columns | `lt_move()` changes the initial order; no reader-dragged reorder | @sec:move-hide |
+| `DateTime` | Date/time picker used by extensions | `lt_date()` formats dates; `lt_interactive(filter = "auto")` supplies date filters | @sec:date, @sec:filter |
+| `FixedColumns` | Keep columns visible during horizontal scrolling | No direct equivalent | — |
+| `FixedHeader` | Keep the header visible while scrolling | default in `lt()` | @sec:scroll-box |
+| `KeyTable` | Keyboard navigation between cells | No direct equivalent | — |
+| `Responsive` | Collapse columns on narrow screens | `lt_interactive(hide = NA)` gives manual visibility control; no automatic collapse | @sec:column-menu |
+| `RowGroup` | Display grouped rows | `lt_group()` | @sec:group |
+| `RowReorder` | Drag rows into a new order | No direct equivalent | — |
+| `Scroller` | Virtual scrolling for large client-side tables | `lt_serve()` fetches pages from the server instead | @sec:large-data |
+| `SearchBuilder` | Build compound search expressions through a UI | `lt_interactive(search = TRUE, filter = "auto")`; no builder UI | @sec:query, @sec:filter |
+| `SearchPanes` | Filter through a set of value panes | `lt_interactive(filter = "checklist")` or `"select"` | @sec:filter |
+| `Select` | Select rows, columns, or cells | No direct equivalent | — |
+| `StateRestore` | Save and restore named table states | No direct equivalent | — |
 ::::
 
 @tab:dt-extensions gives the closest **lt** feature, not necessarily
@@ -164,13 +164,13 @@ so the raw values remain available to the browser. The common mappings are in
 [ ](#@tab:dt-format) Formatting values: **DT** and **lt**.
 :::
 
-| DT | lt |
-|------------------------------------|--------------------------------------------|
-| `formatRound("x", 2)` | `lt_format(~ x, decimals = 2)` (@sec:number) |
-| `formatPercentage("x", 1)` | `lt_format(~ x, decimals = 1, percent = TRUE)` (@sec:number) |
-| `formatCurrency("x", "$", 2)` | `lt_format(~ x, decimals = 2, prefix = "$")` (@sec:number) |
-| `formatString("x", prefix = "$")` | `lt_format(~ x, prefix = "$")` (@sec:number) |
-| `formatDate("date", ...)` | `lt_date(~ date, ...)` (@sec:date) |
+| DT | lt | Section |
+|------------------------------------|--------------------------------------------|----------------|
+| `formatRound("x", 2)` | `lt_format(~ x, decimals = 2)` | @sec:number |
+| `formatPercentage("x", 1)` | `lt_format(~ x, decimals = 1, percent = TRUE)` | @sec:number |
+| `formatCurrency("x", "$", 2)` | `lt_format(~ x, decimals = 2, prefix = "$")` | @sec:number |
+| `formatString("x", prefix = "$")` | `lt_format(~ x, prefix = "$")` | @sec:number |
+| `formatDate("date", ...)` | `lt_date(~ date, ...)` | @sec:date |
 ::::
 
 For example:
@@ -235,12 +235,12 @@ by the interactive controls.
 [ ](#@tab:dt-shiny) Shiny bindings: **DT** and **lt**.
 :::
 
-| DT | lt |
-|------------------------------------|--------------------------------------------|
-| `DTOutput("tbl")` | `lt_output("tbl")` (@sec:shiny-output) |
-| `renderDT(expr)` | `render_lt(expr)` (@sec:shiny-output) |
-| `replaceData(proxy, data)` | closest counterpart: `lt_update(session, inputId, data)` for replacing an editable table; no proxy equivalent (@sec:update) |
-| `editable = TRUE` | `lt_input(inputId, data)` (@sec:shiny-input) |
+| DT | lt | Section |
+|------------------------------------|--------------------------------------------|-------------------------|
+| `DTOutput("tbl")` | `lt_output("tbl")` | @sec:shiny-output |
+| `renderDT(expr)` | `render_lt(expr)` | @sec:shiny-output |
+| `replaceData(proxy, data)` | closest counterpart: `lt_update(session, inputId, data)` for replacing an editable table; no proxy equivalent | @sec:update |
+| `editable = TRUE` | `lt_input(inputId, data)` | @sec:shiny-input |
 ::::
 
 An editable **DT** table is normally read through `input$tbl_cell_edit` and

@@ -172,6 +172,16 @@ In prose (book chapters, vignettes, Rd text), write package names in bold:
 **gt**, **lt**, **xfun**. Leave them plain inside code spans and headings. After
 adding or editing prose, check your lines for bare package names.
 
+Refer to numbered elements (tables, figures, sections, chapters, and similar
+elements) with their cross-reference syntax, such as `@sec:intro` or
+`@tab:results`. Do not use vague phrases such as "the following table", "the
+section below", or "the section above" when a numbered cross-reference is
+available. Do not add generated prefixes such as "Table", "Section", or
+"Figure" before a cross-reference. Also avoid "these", "following", or other
+wording that implies a table or figure immediately follows the sentence;
+introduce the element independently because it may float when the book is
+paginated.
+
 After editing a paragraph or code line, re-wrap it to 80 columns, in Rmd and R
 alike (except `NEWS.md`, which is never hard-wrapped), so no line you touched
 runs long.
