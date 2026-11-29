@@ -1,4 +1,4 @@
-# Beyond the Basics {.part}
+# Migration and Extending **lt** {.part}
 
 # Coming from gt {#chp:gt}
 
