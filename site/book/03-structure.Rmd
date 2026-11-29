@@ -5,31 +5,6 @@ together under a shared heading, rows that form families, a child row that hangs
 off its parent, and a column or two that exists only to feed the others. This is
 the chapter where you give your table that shape.
 
-## Merging columns {#sec:merge}
-
-Consider a row that reads "Age: 67 (100%)". The number and the percentage belong
-together, so they should share a cell. `lt_merge()` does exactly that: the first
-column you name receives the combined text, and a pattern says how to put the
-pieces together. `{1}` is the first column, `{2}` the second, and so on.
-
-```{r, child = ex('merge')}
-```
-
-By default, the source columns (all but the first) are hidden, since their
-content now lives in the target. Set `hide = FALSE` if you want to keep them
-visible.
-
-Sometimes one of the pieces is missing, and the sentence should not be left
-dangling with an empty parenthesis. Wrap the optional part in `<<` and `>>`, and
-it vanishes whenever any value it refers to is missing. In the example above,
-the `Tertiary` row has no confidence interval, so the whole `(lo, hi)` part is
-dropped, while the rows that have one keep it. This is a small trick with a large
-payoff in real reports, where missing pieces are common.
-
-`lt_merge()` uses the displayed values. Format the source columns first with
-`lt_format()`, as the example does, so that the merged text reads
-`0.61 (0.40, 0.82)` and not the raw `0.6123 (0.401234, ...)`.
-
 ## Column spanners {#sec:spanner}
 
 A spanner is a label that sits above a run of columns, telling the reader that
@@ -46,25 +21,6 @@ the first `.` or `_` and groups the columns that share it, shortening each
 column label to its suffix. In the example, `bill_len` and `bill_dep`
 collapse under a "bill" spanner, and their labels become "len" and "dep". Use
 `sep` to split at another separator, such as `":"`.
-
-## Moving and hiding columns {#sec:move-hide}
-
-Your data frame has the column order it has, but the report should read
-differently. `lt_move()` shuffles columns without touching the data. Name the
-columns to move and say where to put them with `after`: a column name, a
-position, or `NULL` for the very front.
-
-`lt_hide()` is the quieter cousin. It removes columns from the table, but not
-from the data behind it. That distinction matters: a hidden column still travels
-with each row, so an interactive table can use it for a row's detail pane (see
-@sec:detail). Hiding is therefore the right tool for "useful, but not on the
-page".
-
-```{r, child = ex('move-hide')}
-```
-
-Use `lt_hide()` when a value helps a reader but clutters the page. If you want a
-column gone for good, drop it from the data frame before calling `lt()`.
 
 ## Row groups {#sec:group}
 
@@ -85,6 +41,13 @@ rowspan cells can nest several, one inside another.
 
 Groups are sorted by default, so that identical values sit together. If your
 rows already come in the order you want, `sort = FALSE` keeps them as they are.
+
+If the data is already grouped with **dplyr**, `lt()` uses its grouping
+columns automatically; no separate `lt_group()` call is needed:
+
+```r
+dplyr::group_by(iris, Species) |> lt()
+```
 
 ### Manual groups and their order {#sec:group-manual}
 
@@ -158,3 +121,47 @@ for the parents and again for the children, with a deeper level.
 Indentation is about looks; it does not change which rows belong to which parent.
 If you also want interactive sorting to keep each child with its parent, see
 @sec:structure.
+
+## Merging columns {#sec:merge}
+
+Consider a row that reads "Age: 67 (100%)". The number and the percentage belong
+together, so they should share a cell. `lt_merge()` does exactly that: the first
+column you name receives the combined text, and a pattern says how to put the
+pieces together. `{1}` is the first column, `{2}` the second, and so on.
+
+```{r, child = ex('merge')}
+```
+
+By default, the source columns (all but the first) are hidden, since their
+content now lives in the target. Set `hide = FALSE` if you want to keep them
+visible.
+
+Sometimes one of the pieces is missing, and the sentence should not be left
+dangling with an empty parenthesis. Wrap the optional part in `<<` and `>>`, and
+it vanishes whenever any value it refers to is missing. In the example above,
+the `Tertiary` row has no confidence interval, so the whole `(lo, hi)` part is
+dropped, while the rows that have one keep it. This is a small trick with a large
+payoff in real reports, where missing pieces are common.
+
+`lt_merge()` uses the displayed values. Format the source columns first with
+`lt_format()`, as the example does, so that the merged text reads
+`0.61 (0.40, 0.82)` and not the raw `0.6123 (0.401234, ...)`.
+
+## Moving and hiding columns {#sec:move-hide}
+
+Your data frame has the column order it has, but the report should read
+differently. `lt_move()` shuffles columns without touching the data. Name the
+columns to move and say where to put them with `after`: a column name, a
+position, or `NULL` for the very front.
+
+`lt_hide()` is the quieter cousin. It removes columns from the table, but not
+from the data behind it. That distinction matters: a hidden column still travels
+with each row, so an interactive table can use it for a row's detail pane (see
+@sec:detail). Hiding is therefore the right tool for "useful, but not on the
+page".
+
+```{r, child = ex('move-hide')}
+```
+
+Use `lt_hide()` when a value helps a reader but clutters the page. If you want a
+column gone for good, drop it from the data frame before calling `lt()`.

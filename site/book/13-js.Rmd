@@ -148,7 +148,8 @@ merge it into a string.
 | `merge`, `move`, `hide` | Combine, reorder, and hide columns. | @sec:js-merge, @sec:js-move |
 | `row_group`, `group_order`, `indent` | Manual groups, their order, and nesting. | @sec:js-manual-group, @sec:js-group, @sec:js-indent |
 | `style`, `color` | CSS for chosen cells; a color scale over numeric cells. | @sec:js-style-cells, @sec:style-color |
-| `summary`, `add_col` | Summary rows (written by `lt_summary()`); an empty new column. | @sec:summary |
+| `summary` | Summary rows (written by `lt_summary()`). | @sec:summary |
+| `add_col` | An empty new column. | — |
 | `errorbar`, `sparkline`, `dotplot` | Inline graphics. | @sec:js-errorbar, @sec:js-sparkline, @sec:js-dotplot |
 ::::
 

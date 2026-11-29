@@ -31,11 +31,11 @@ interactive features have named arguments in one function,
 | DT | lt | Section |
 |------------------------------------|--------------------------------------------|-----------------|
 | `datatable(x)` | `lt(x)` | @sec:verbs |
-| `rownames = FALSE` | row names are not shown; make them a column if needed | @sec:printing |
+| `rownames = FALSE` | row names are not shown; make them a column if needed | — |
 | `colnames = c("A", "B")` | `lt_label(a = "A", b = "B")` | @sec:labels |
 | `caption = "Results"` | `lt_header(title = "Results")` | @sec:labels |
 | `escape = TRUE` | the default; use `lt_html()` only for trusted body HTML | @sec:html |
-| `options = list(...)` | named arguments of `lt_interactive()` or an `lt_*()` verb | @sec:dt-mapping |
+| `options = list(...)` | named arguments of `lt_interactive()` or an `lt_*()` verb | — |
 ::::
 
 For example, this **DT** table has a caption and renamed columns:

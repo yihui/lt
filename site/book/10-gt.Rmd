@@ -57,7 +57,7 @@ trying to say; the last one lists things **lt** can do that have no direct **gt*
 | `gt(x)` | `lt(x)` | @sec:verbs |
 | `gt(x, groupname_col = "col")` (separator rows) | `lt(x) \|> lt_group(~ col, sep = TRUE)` | @sec:group |
 | `gt(x, groupname_col = "col", row_group_as_column = TRUE)` | `lt(x) \|> lt_group(~ col, sep = FALSE)` (rowspan) | @sec:group |
-| `dplyr::group_by(x, col) \|> gt()` | `dplyr::group_by(x, col) \|> lt()` | @sec:verbs |
+| `dplyr::group_by(x, col) \|> gt()` | `dplyr::group_by(x, col) \|> lt()` | @sec:group |
 ::::
 
 ### Labels, headers, spanners, and notes
@@ -281,8 +281,9 @@ cells; without one it adds a general note. **lt** splits these:
 ### Row groups: `lt_group(~ col)`, and two rendering styles {#sec:groups}
 
 **gt** groups either via `gt(groupname_col=)` or a preceding
-`dplyr::group_by()`. In **lt**, grouping is a separate step, `lt_group(~ col)`,
-with a one-sided formula for the grouping column.
+`dplyr::group_by()`. **lt** also recognizes data grouped by `dplyr::group_by()`.
+For ungrouped data, use `lt_group(~ col)` with a one-sided formula for the
+grouping column (@sec:group).
 
 There are two rendering styles, chosen by `sep`:
 
