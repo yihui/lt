@@ -64,16 +64,16 @@
 </li>
 <li><a href="#chp:structure"><span class="section-number main-number">3</span> Shaping the Table</a>
 <ul>
-<li><a href="#sec:merge"><span class="section-number">3.1</span> Merging columns</a></li>
-<li><a href="#sec:spanner"><span class="section-number">3.2</span> Column spanners</a></li>
-<li><a href="#sec:move-hide"><span class="section-number">3.3</span> Moving and hiding columns</a></li>
-<li><a href="#sec:group"><span class="section-number">3.4</span> Row groups</a>
+<li><a href="#sec:spanner"><span class="section-number">3.1</span> Column spanners</a></li>
+<li><a href="#sec:group"><span class="section-number">3.2</span> Row groups</a>
 <ul>
-<li><a href="#sec:group-manual"><span class="section-number">3.4.1</span> Manual groups and their order</a></li>
+<li><a href="#sec:group-manual"><span class="section-number">3.2.1</span> Manual groups and their order</a></li>
 </ul>
 </li>
-<li><a href="#sec:summary"><span class="section-number">3.5</span> Summary rows</a></li>
-<li><a href="#sec:indent"><span class="section-number">3.6</span> Indentation</a></li>
+<li><a href="#sec:summary"><span class="section-number">3.3</span> Summary rows</a></li>
+<li><a href="#sec:indent"><span class="section-number">3.4</span> Indentation</a></li>
+<li><a href="#sec:merge"><span class="section-number">3.5</span> Merging columns</a></li>
+<li><a href="#sec:move-hide"><span class="section-number">3.6</span> Moving and hiding columns</a></li>
 </ul>
 </li>
 <li><a href="#prt:enrichment"><span class="section-number">II</span> Enrichment</a></li>
@@ -1602,67 +1602,7 @@ much. <code>Inf</code> and <code>-Inf</code> need no help at all, since they pri
 together under a shared heading, rows that form families, a child row that hangs
 off its parent, and a column or two that exists only to feed the others. This is
 the chapter where you give your table that shape.</p>
-<h2 id="sec:merge"><span class="section-number">3.1</span> Merging columns</h2>
-<p>Consider a row that reads “Age: 67 (100%)”. The number and the percentage belong
-together, so they should share a cell. <code>lt_merge()</code> does exactly that: the first
-column you name receives the combined text, and a pattern says how to put the
-pieces together. <code>{1}</code> is the first column, <code>{2}</code> the second, and so on.</p>
-<pre><code class="language-r">d = data.frame(
-  endpoint = c(&quot;Primary&quot;, &quot;Secondary&quot;, &quot;Tertiary&quot;),
-  est = c(0.61, 0.79, 0.45),
-  lo = c(0.40, 0.57, NA),
-  hi = c(0.82, 1.01, NA)
-)
-lt(d) |&gt;
-  lt_format(~ est + lo + hi, decimals = 2) |&gt;
-  lt_merge(~ est + lo + hi, pattern = &quot;{1}&lt;&lt; ({2}, {3})&gt;&gt;&quot;) |&gt;
-  lt_label(est = &quot;estimate (95% CI)&quot;)
-</code></pre>
-<script>((window.LT=window.LT||{}).d=window.LT.d||{})["9a6d8d8e"]=
-{
-  "endpoint": ["Primary", "Secondary", "Tertiary"],
-  "est": [0.61, 0.79, 0.45],
-  "lo": [0.4, 0.57, null],
-  "hi": [0.82, 1.01, null]
-}
-</script>
-<script>((window.LT=window.LT||{}).q=window.LT.q||[]).push({s:document.currentScript,d:
-{
-  "ops": [
-    {
-      "type": "fmt_number",
-      "columns": ["est", "lo", "hi"],
-      "decimals": 2
-    },
-    {
-      "type": "merge",
-      "columns": ["est", "lo", "hi"],
-      "pattern": "{1}<< ({2}, {3})>>",
-      "hide": true
-    },
-    {
-      "type": "label",
-      "labels": {
-        "est": "estimate (95% CI)"
-      }
-    }
-  ],
-  "data_key": "9a6d8d8e"
-}
-})</script>
-<p>By default, the source columns (all but the first) are hidden, since their
-content now lives in the target. Set <code>hide = FALSE</code> if you want to keep them
-visible.</p>
-<p>Sometimes one of the pieces is missing, and the sentence should not be left
-dangling with an empty parenthesis. Wrap the optional part in <code>&lt;&lt;</code> and <code>&gt;&gt;</code>, and
-it vanishes whenever any value it refers to is missing. In the example above,
-the <code>Tertiary</code> row has no confidence interval, so the whole <code>(lo, hi)</code> part is
-dropped, while the rows that have one keep it. This is a small trick with a large
-payoff in real reports, where missing pieces are common.</p>
-<p><code>lt_merge()</code> uses the displayed values. Format the source columns first with
-<code>lt_format()</code>, as the example does, so that the merged text reads
-<code>0.61 (0.40, 0.82)</code> and not the raw <code>0.6123 (0.401234, ...)</code>.</p>
-<h2 id="sec:spanner"><span class="section-number">3.2</span> Column spanners</h2>
+<h2 id="sec:spanner"><span class="section-number">3.1</span> Column spanners</h2>
 <p>A spanner is a label that sits above a run of columns, telling the reader that
 these columns are one family. Name it with a formula, <code>Label ~ col1 + col2</code>.
 The columns must be next to each other, but you do not have to list them in
@@ -1719,59 +1659,7 @@ the first <code>.</code> or <code>_</code> and groups the columns that share it,
 column label to its suffix. In the example, <code>bill_len</code> and <code>bill_dep</code>
 collapse under a “bill” spanner, and their labels become “len” and “dep”. Use
 <code>sep</code> to split at another separator, such as <code>&quot;:&quot;</code>.</p>
-<h2 id="sec:move-hide"><span class="section-number">3.3</span> Moving and hiding columns</h2>
-<p>Your data frame has the column order it has, but the report should read
-differently. <code>lt_move()</code> shuffles columns without touching the data. Name the
-columns to move and say where to put them with <code>after</code>: a column name, a
-position, or <code>NULL</code> for the very front.</p>
-<p><code>lt_hide()</code> is the quieter cousin. It removes columns from the table, but not
-from the data behind it. That distinction matters: a hidden column still travels
-with each row, so an interactive table can use it for a row’s detail pane (see
-<a class="cross-ref-sec" href="#sec:detail">7.9</a>). Hiding is therefore the right tool for “useful, but not on the
-page”.</p>
-<pre><code class="language-r">tbl = lt(penguins[1:3, ])
-tbl |&gt; lt_move(~ sex + year, after = &quot;species&quot;)
-</code></pre>
-<script>((window.LT=window.LT||{}).d=window.LT.d||{})["af00e7bb"]=
-{
-  "species": ["Adelie", "Adelie", "Adelie"],
-  "island": ["Torgersen", "Torgersen", "Torgersen"],
-  "bill_len": [39.1, 39.5, 40.3],
-  "bill_dep": [18.7, 17.4, 18],
-  "flipper_len": [181, 186, 195],
-  "body_mass": [3750, 3800, 3250],
-  "sex": ["male", "female", "female"],
-  "year": [2007, 2007, 2007]
-}
-</script>
-<script>((window.LT=window.LT||{}).q=window.LT.q||[]).push({s:document.currentScript,d:
-{
-  "ops": [
-    {
-      "type": "move",
-      "columns": ["sex", "year"],
-      "after": "species"
-    }
-  ],
-  "data_key": "af00e7bb"
-}
-})</script>
-<pre><code class="language-r">tbl |&gt; lt_hide(~ bill_len + bill_dep)
-</code></pre>
-<script>((window.LT=window.LT||{}).q=window.LT.q||[]).push({s:document.currentScript,d:
-{
-  "ops": [
-    {
-      "type": "hide",
-      "columns": ["bill_len", "bill_dep"]
-    }
-  ],
-  "data_key": "af00e7bb"
-}
-})</script>
-<p>Use <code>lt_hide()</code> when a value helps a reader but clutters the page. If you want a
-column gone for good, drop it from the data frame before calling <code>lt()</code>.</p>
-<h2 id="sec:group"><span class="section-number">3.4</span> Row groups</h2>
+<h2 id="sec:group"><span class="section-number">3.2</span> Row groups</h2>
 <p>Tables are easier to scan when rows come in families. <code>lt_group()</code> partitions the
 rows by the values of one or more columns, and removes those columns from the
 body so that the group labels do the work instead.</p>
@@ -1825,7 +1713,11 @@ lt(d) |&gt; lt_group(~ Region) |&gt; lt_header(&quot;Cities by region&quot;)
 })</script>
 <p>Groups are sorted by default, so that identical values sit together. If your
 rows already come in the order you want, <code>sort = FALSE</code> keeps them as they are.</p>
-<h3 id="sec:group-manual"><span class="section-number">3.4.1</span> Manual groups and their order</h3>
+<p>If the data is already grouped with <strong>dplyr</strong>, <code>lt()</code> uses its grouping
+columns automatically; no separate <code>lt_group()</code> call is needed:</p>
+<pre><code class="language-r">dplyr::group_by(iris, Species) |&gt; lt()
+</code></pre>
+<h3 id="sec:group-manual"><span class="section-number">3.2.1</span> Manual groups and their order</h3>
 <p>Sometimes no column tells the story. Maybe the first three rows are the
 treatment arm because you know it from the study design, not because a column
 says so. In that case, name the rows yourself: <code>&quot;Label&quot; = rows</code> makes a group
@@ -1909,7 +1801,7 @@ lt(d) |&gt;
   "data_key": "6eb51568"
 }
 })</script>
-<h2 id="sec:summary"><span class="section-number">3.5</span> Summary rows</h2>
+<h2 id="sec:summary"><span class="section-number">3.3</span> Summary rows</h2>
 <p>Totals and subtotals are rows like any other. <code>lt_summary()</code> computes them for
 you: give it a function of one column, or its name, such as <code>&quot;sum&quot;</code>, and it is
 applied to every numeric column (or to the <code>cols</code> you choose). With <code>by</code>, it
@@ -2013,7 +1905,7 @@ even in an interactive table, where it is not sorted, filtered, or paged. A
 group’s summary moves with its group when you sort, and it disappears when a
 filter removes all of the group’s rows. Summary values are computed once, from
 all the rows, so they do not change as you filter.</p>
-<h2 id="sec:indent"><span class="section-number">3.6</span> Indentation</h2>
+<h2 id="sec:indent"><span class="section-number">3.4</span> Indentation</h2>
 <p>Hierarchies such as adverse events, where “Cardiac” contains “Tachycardia”, read
 best when the children are indented under their parent. <code>lt_indent()</code> nudges the
 first column of the chosen rows to the right, one <code>level</code> per step. Call it once
@@ -2057,6 +1949,118 @@ lt(d) |&gt;
 <p>Indentation is about looks; it does not change which rows belong to which parent.
 If you also want interactive sorting to keep each child with its parent, see
 <a class="cross-ref-sec" href="#sec:structure">7.10</a>.</p>
+<h2 id="sec:merge"><span class="section-number">3.5</span> Merging columns</h2>
+<p>Consider a row that reads “Age: 67 (100%)”. The number and the percentage belong
+together, so they should share a cell. <code>lt_merge()</code> does exactly that: the first
+column you name receives the combined text, and a pattern says how to put the
+pieces together. <code>{1}</code> is the first column, <code>{2}</code> the second, and so on.</p>
+<pre><code class="language-r">d = data.frame(
+  endpoint = c(&quot;Primary&quot;, &quot;Secondary&quot;, &quot;Tertiary&quot;),
+  est = c(0.61, 0.79, 0.45),
+  lo = c(0.40, 0.57, NA),
+  hi = c(0.82, 1.01, NA)
+)
+lt(d) |&gt;
+  lt_format(~ est + lo + hi, decimals = 2) |&gt;
+  lt_merge(~ est + lo + hi, pattern = &quot;{1}&lt;&lt; ({2}, {3})&gt;&gt;&quot;) |&gt;
+  lt_label(est = &quot;estimate (95% CI)&quot;)
+</code></pre>
+<script>((window.LT=window.LT||{}).d=window.LT.d||{})["9a6d8d8e"]=
+{
+  "endpoint": ["Primary", "Secondary", "Tertiary"],
+  "est": [0.61, 0.79, 0.45],
+  "lo": [0.4, 0.57, null],
+  "hi": [0.82, 1.01, null]
+}
+</script>
+<script>((window.LT=window.LT||{}).q=window.LT.q||[]).push({s:document.currentScript,d:
+{
+  "ops": [
+    {
+      "type": "fmt_number",
+      "columns": ["est", "lo", "hi"],
+      "decimals": 2
+    },
+    {
+      "type": "merge",
+      "columns": ["est", "lo", "hi"],
+      "pattern": "{1}<< ({2}, {3})>>",
+      "hide": true
+    },
+    {
+      "type": "label",
+      "labels": {
+        "est": "estimate (95% CI)"
+      }
+    }
+  ],
+  "data_key": "9a6d8d8e"
+}
+})</script>
+<p>By default, the source columns (all but the first) are hidden, since their
+content now lives in the target. Set <code>hide = FALSE</code> if you want to keep them
+visible.</p>
+<p>Sometimes one of the pieces is missing, and the sentence should not be left
+dangling with an empty parenthesis. Wrap the optional part in <code>&lt;&lt;</code> and <code>&gt;&gt;</code>, and
+it vanishes whenever any value it refers to is missing. In the example above,
+the <code>Tertiary</code> row has no confidence interval, so the whole <code>(lo, hi)</code> part is
+dropped, while the rows that have one keep it. This is a small trick with a large
+payoff in real reports, where missing pieces are common.</p>
+<p><code>lt_merge()</code> uses the displayed values. Format the source columns first with
+<code>lt_format()</code>, as the example does, so that the merged text reads
+<code>0.61 (0.40, 0.82)</code> and not the raw <code>0.6123 (0.401234, ...)</code>.</p>
+<h2 id="sec:move-hide"><span class="section-number">3.6</span> Moving and hiding columns</h2>
+<p>Your data frame has the column order it has, but the report should read
+differently. <code>lt_move()</code> shuffles columns without touching the data. Name the
+columns to move and say where to put them with <code>after</code>: a column name, a
+position, or <code>NULL</code> for the very front.</p>
+<p><code>lt_hide()</code> is the quieter cousin. It removes columns from the table, but not
+from the data behind it. That distinction matters: a hidden column still travels
+with each row, so an interactive table can use it for a row’s detail pane (see
+<a class="cross-ref-sec" href="#sec:detail">7.9</a>). Hiding is therefore the right tool for “useful, but not on the
+page”.</p>
+<pre><code class="language-r">tbl = lt(penguins[1:3, ])
+tbl |&gt; lt_move(~ sex + year, after = &quot;species&quot;)
+</code></pre>
+<script>((window.LT=window.LT||{}).d=window.LT.d||{})["af00e7bb"]=
+{
+  "species": ["Adelie", "Adelie", "Adelie"],
+  "island": ["Torgersen", "Torgersen", "Torgersen"],
+  "bill_len": [39.1, 39.5, 40.3],
+  "bill_dep": [18.7, 17.4, 18],
+  "flipper_len": [181, 186, 195],
+  "body_mass": [3750, 3800, 3250],
+  "sex": ["male", "female", "female"],
+  "year": [2007, 2007, 2007]
+}
+</script>
+<script>((window.LT=window.LT||{}).q=window.LT.q||[]).push({s:document.currentScript,d:
+{
+  "ops": [
+    {
+      "type": "move",
+      "columns": ["sex", "year"],
+      "after": "species"
+    }
+  ],
+  "data_key": "af00e7bb"
+}
+})</script>
+<pre><code class="language-r">tbl |&gt; lt_hide(~ bill_len + bill_dep)
+</code></pre>
+<script>((window.LT=window.LT||{}).q=window.LT.q||[]).push({s:document.currentScript,d:
+{
+  "ops": [
+    {
+      "type": "hide",
+      "columns": ["bill_len", "bill_dep"]
+    }
+  ],
+  "data_key": "af00e7bb"
+}
+})</script>
+<p>Use <code>lt_hide()</code> when a value helps a reader but clutters the page. If you want a
+column gone for good, drop it from the data frame before calling <code>lt()</code>.</p>
 <div class="chapter-after side side-right">
 </div>
 </article>
@@ -2901,7 +2905,7 @@ value column, which is tidy but hides the numbers. With <code>into</code>, the p
 column of its own. The columns it reads are still hidden unless you also set
 <code>hide = FALSE</code>, as the example does, which keeps the numbers visible as text
 beside the plot. If the column does not exist yet, <strong>lt</strong> creates it at the end,
-so use <code>lt_move()</code> (<a class="cross-ref-sec" href="#sec:move-hide">3.3</a>) if you want it somewhere else.</p>
+so use <code>lt_move()</code> (<a class="cross-ref-sec" href="#sec:move-hide">3.6</a>) if you want it somewhere else.</p>
 <h3 id="sec:several-series-in-one-cell"><span class="section-number">6.1.1</span> Several series in one cell</h3>
 <p>Sometimes one row should carry several intervals. Picture a trial with two
 treatment arms, both compared with placebo: you want to see both differences for
@@ -4386,17 +4390,17 @@ trying to say; the last one lists things <strong>lt</strong> can do that have no
 <tr>
 <td><code>gt(x, groupname_col = &quot;col&quot;)</code> (separator rows)</td>
 <td><code>lt(x) |&gt; lt_group(~ col, sep = TRUE)</code></td>
-<td><a class="cross-ref-sec" href="#sec:group">3.4</a></td>
+<td><a class="cross-ref-sec" href="#sec:group">3.2</a></td>
 </tr>
 <tr>
 <td><code>gt(x, groupname_col = &quot;col&quot;, row_group_as_column = TRUE)</code></td>
 <td><code>lt(x) |&gt; lt_group(~ col, sep = FALSE)</code> (rowspan)</td>
-<td><a class="cross-ref-sec" href="#sec:group">3.4</a></td>
+<td><a class="cross-ref-sec" href="#sec:group">3.2</a></td>
 </tr>
 <tr>
 <td><code>dplyr::group_by(x, col) |&gt; gt()</code></td>
 <td><code>dplyr::group_by(x, col) |&gt; lt()</code></td>
-<td><a class="cross-ref-sec" href="#sec:verbs">1.1</a></td>
+<td><a class="cross-ref-sec" href="#sec:group">3.2</a></td>
 </tr>
 </tbody>
 </table>
@@ -4424,7 +4428,7 @@ trying to say; the last one lists things <strong>lt</strong> can do that have no
 <tr>
 <td><code>tab_spanner(label=, columns=)</code></td>
 <td><code>lt_spanner(label=, columns=)</code></td>
-<td><a class="cross-ref-sec" href="#sec:spanner">3.2</a></td>
+<td><a class="cross-ref-sec" href="#sec:spanner">3.1</a></td>
 </tr>
 <tr>
 <td><code>cols_label(a = &quot;A&quot;)</code></td>
@@ -4580,22 +4584,22 @@ trying to say; the last one lists things <strong>lt</strong> can do that have no
 <tr>
 <td><code>cols_move(columns=, after=)</code> / <code>cols_move_to_start()</code></td>
 <td><code>lt_move(columns, after=)</code></td>
-<td><a class="cross-ref-sec" href="#sec:move-hide">3.3</a></td>
+<td><a class="cross-ref-sec" href="#sec:move-hide">3.6</a></td>
 </tr>
 <tr>
 <td><code>cols_merge(columns=, pattern=)</code></td>
 <td><code>lt_merge(columns, pattern=)</code></td>
-<td><a class="cross-ref-sec" href="#sec:merge">3.1</a></td>
+<td><a class="cross-ref-sec" href="#sec:merge">3.5</a></td>
 </tr>
 <tr>
 <td><code>cols_hide(columns)</code></td>
 <td><code>lt_hide(columns)</code></td>
-<td><a class="cross-ref-sec" href="#sec:move-hide">3.3</a></td>
+<td><a class="cross-ref-sec" href="#sec:move-hide">3.6</a></td>
 </tr>
 <tr>
 <td><code>tab_stub_indent(rows=, indent=)</code></td>
 <td><code>lt_indent(rows, level=)</code></td>
-<td><a class="cross-ref-sec" href="#sec:indent">3.6</a></td>
+<td><a class="cross-ref-sec" href="#sec:indent">3.4</a></td>
 </tr>
 <tr>
 <td><code>tab_style(style=, locations=)</code></td>
@@ -4625,7 +4629,7 @@ trying to say; the last one lists things <strong>lt</strong> can do that have no
 <tr>
 <td><code>summary_rows()</code> / <code>grand_summary_rows()</code></td>
 <td><code>lt_summary(fn, cols, by, grand)</code></td>
-<td><a class="cross-ref-sec" href="#sec:summary">3.5</a></td>
+<td><a class="cross-ref-sec" href="#sec:summary">3.3</a></td>
 </tr>
 </tbody>
 </table>
@@ -4670,7 +4674,7 @@ column menu, into <code>lt_interactive()</code> (<a class="cross-ref-tab" href="
 <tr>
 <td><code>cols_hide(columns)</code> (always hidden)</td>
 <td><code>lt_hide(columns)</code></td>
-<td><a class="cross-ref-sec" href="#sec:move-hide">3.3</a></td>
+<td><a class="cross-ref-sec" href="#sec:move-hide">3.6</a></td>
 </tr>
 <tr>
 <td>— (reader toggles columns)</td>
@@ -4868,8 +4872,9 @@ replacement for <code>tab_source_note()</code>.</p>
 </ul>
 <h3 id="sec:groups"><span class="section-number">10.2.4</span> Row groups: <code>lt_group(~ col)</code>, and two rendering styles</h3>
 <p><strong>gt</strong> groups either via <code>gt(groupname_col=)</code> or a preceding
-<code>dplyr::group_by()</code>. In <strong>lt</strong>, grouping is a separate step, <code>lt_group(~ col)</code>,
-with a one-sided formula for the grouping column.</p>
+<code>dplyr::group_by()</code>. <strong>lt</strong> also recognizes data grouped by <code>dplyr::group_by()</code>.
+For ungrouped data, use <code>lt_group(~ col)</code> with a one-sided formula for the
+grouping column (<a class="cross-ref-sec" href="#sec:group">3.2</a>).</p>
 <p>There are two rendering styles, chosen by <code>sep</code>:</p>
 <ul>
 <li>
@@ -4916,7 +4921,7 @@ lt(df) |&gt; lt_group(
 </code></pre>
 <p>Rows that match no group stay at the end, without a label.</p>
 <p>If all you need is to reorder groups that already exist, a second <code>lt_group()</code>
-call with the labels in the order you want does it (<a class="cross-ref-sec" href="#sec:group-manual">3.4.1</a>).</p>
+call with the labels in the order you want does it (<a class="cross-ref-sec" href="#sec:group-manual">3.2.1</a>).</p>
 <h3 id="sec:raw-html"><span class="section-number">10.2.5</span> Raw HTML: <code>I()</code> is the new <code>html()</code> and <code>md()</code></h3>
 <p>To keep raw HTML (e.g., a line break) from being escaped in a title, column
 label, or footnote, wrap it in <code>I()</code>:</p>
@@ -5190,7 +5195,7 @@ interactive features have named arguments in one function,
 <tr>
 <td><code>rownames = FALSE</code></td>
 <td>row names are not shown; make them a column if needed</td>
-<td><a class="cross-ref-sec" href="#sec:printing">1.7</a></td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>colnames = c(&quot;A&quot;, &quot;B&quot;)</code></td>
@@ -5210,7 +5215,7 @@ interactive features have named arguments in one function,
 <tr>
 <td><code>options = list(...)</code></td>
 <td>named arguments of <code>lt_interactive()</code> or an <code>lt_*()</code> verb</td>
-<td><a class="cross-ref-sec" href="#sec:dt-mapping">11.1</a></td>
+<td>—</td>
 </tr>
 </tbody>
 </table>
@@ -5286,7 +5291,7 @@ arguments.</p>
 <tr>
 <td><code>options$columnDefs</code> with <code>visible = FALSE</code></td>
 <td><code>lt_hide()</code></td>
-<td><a class="cross-ref-sec" href="#sec:move-hide">3.3</a></td>
+<td><a class="cross-ref-sec" href="#sec:move-hide">3.6</a></td>
 </tr>
 <tr>
 <td><code>options$autoWidth = FALSE</code></td>
@@ -5353,7 +5358,7 @@ the ones supported by <strong>DT</strong>.</p>
 <td><code>ColReorder</code></td>
 <td>Drag headers to reorder columns</td>
 <td><code>lt_move()</code> changes the initial order; no reader-dragged reorder</td>
-<td><a class="cross-ref-sec" href="#sec:move-hide">3.3</a></td>
+<td><a class="cross-ref-sec" href="#sec:move-hide">3.6</a></td>
 </tr>
 <tr>
 <td><code>DateTime</code></td>
@@ -5389,7 +5394,7 @@ the ones supported by <strong>DT</strong>.</p>
 <td><code>RowGroup</code></td>
 <td>Display grouped rows</td>
 <td><code>lt_group()</code></td>
-<td><a class="cross-ref-sec" href="#sec:group">3.4</a></td>
+<td><a class="cross-ref-sec" href="#sec:group">3.2</a></td>
 </tr>
 <tr>
 <td><code>RowReorder</code></td>
@@ -5960,9 +5965,14 @@ merge it into a string.</p>
 <td><a class="cross-ref-sec" href="#sec:js-style-cells">15.3.1</a>, <a class="cross-ref-sec" href="#sec:style-color">4.3</a></td>
 </tr>
 <tr>
-<td><code>summary</code>, <code>add_col</code></td>
-<td>Summary rows (written by <code>lt_summary()</code>); an empty new column.</td>
-<td><a class="cross-ref-sec" href="#sec:summary">3.5</a></td>
+<td><code>summary</code></td>
+<td>Summary rows (written by <code>lt_summary()</code>).</td>
+<td><a class="cross-ref-sec" href="#sec:summary">3.3</a></td>
+</tr>
+<tr>
+<td><code>add_col</code></td>
+<td>An empty new column.</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>errorbar</code>, <code>sparkline</code>, <code>dotplot</code></td>
