@@ -681,10 +681,20 @@
 
   // Open/close the popup `menu` from `btn`; it closes on an outside click or
   // Escape. Returns the closer.
+  const placePopup = (doc, anchor, panel) => {
+    panel.style.left = panel.style.right = "";  // CSS default (left:0)
+    const vw = (doc.defaultView || window).innerWidth,
+          box = anchor.closest(".lt-wrap"),
+          limit = Math.min(vw, box ? box.getBoundingClientRect().right : vw);
+    if (panel.getBoundingClientRect().right > limit - 4) {
+      panel.style.left = "auto"; panel.style.right = "0";
+    }
+  };
   function dropdown(doc, wrap, btn, menu) {
     const open = on => {
       menu.hidden = !on;
       btn.setAttribute("aria-expanded", String(on));
+      if (on) placePopup(doc, wrap, menu);
     };
     open(false);
     btn.onclick = e => { e.stopPropagation(); open(menu.hidden); };
@@ -1346,23 +1356,12 @@
           }, wrap),
           panel = elem(doc, "div", { className: "lti-pop-panel", hidden: true }, wrap);
     build(panel);
-    // Keep the panel inside the scroll box: default left-aligned, but near the
-    // right edge it would add a horizontal scrollbar, so right-align. Limit is the
-    // box's right edge, not the viewport's.
-    const place = () => {
-      panel.style.left = panel.style.right = "";  // CSS default (left:0)
-      const vw = (doc.defaultView || window).innerWidth,
-            box = wrap.closest(".lt-wrap"),
-            limit = Math.min(vw, box ? box.getBoundingClientRect().right : vw);
-      if (panel.getBoundingClientRect().right > limit - 4) {
-        panel.style.left = "auto"; panel.style.right = "0";
-      }
-    };
     const open = on => {
       const was = !panel.hidden;
       panel.hidden = !on;
       btn.setAttribute("aria-expanded", String(on));
-      if (on) place(); else if (was) onClose && onClose();
+      if (on) placePopup(doc, host || wrap, panel);
+      else if (was) onClose && onClose();
     };
     // click target: whole chip if hosted (panel flush via CSS), else funnel wrap;
     // clicks inside the panel mustn't close it

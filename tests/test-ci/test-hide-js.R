@@ -139,6 +139,13 @@ assert("hide = list(label=) shows a labeled chip in the bar instead of the eye",
   (lti_eval(x, th_hidden(1)) %==% 'true')
 })
 
+assert("the column menu flips left near the scroll box's right edge", {
+  x = itbl(hide = NA)
+  narrow = 'var w = t.closest(".lt-wrap"); w.style.width = "150px"; w.style.overflowX = "auto";
+            t.querySelector(".lti-cols button").click()'
+  (lti_eval(x, 't.querySelector(".lti-menu").style.right === "0px"', narrow) %==% 'true')
+})
+
 assert("the control bar orders search, chips, then icons", {
   x = itbl(hide = NA, download = TRUE, search = TRUE)
   (lti_eval(x, '[...t.querySelector(".lti-bar").children].map(e => e.className.split(" ")[0]).join()')
