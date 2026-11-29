@@ -149,8 +149,8 @@ Part II, Enrichment, teaches the table to dress up (@chp:style), explain itself
 interactive (@chp:interactive), putting them in Shiny apps (@chp:shiny), and
 getting them out of R (@chp:export). Part IV is for those who want to use the
 JavaScript runtime directly (@chp:js), without R. Part V is for those arriving
-from **gt** (@chp:gt) and those building on **lt** in their own packages
-(@chp:extend).
+from **gt** (@chp:gt), **DT** (@chp:dt), and those building on **lt** in their
+own packages (@chp:extend).
 
 Almost every code block here is a small, self-contained example that lives in
 the [`examples/`](https://github.com/yihui/lt/tree/main/examples) folder of the

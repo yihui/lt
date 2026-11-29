@@ -1,0 +1,297 @@
+# Coming from DT {#chp:dt}
+
+This chapter is a translation guide for moving from
+[**DT**](https://github.com/rstudio/DT/)'s `datatable()` to **lt**: the common
+calls, the different defaults, and the places where the two packages make
+different trade-offs.
+
+**DT** is an R interface to the JavaScript
+[DataTables](https://datatables.net) library. Its central object is an HTML
+widget, and most of its behavior is configured through the DataTables
+`options` list. **lt** starts with a table specification instead: the data and
+the operations applied to it are kept as ordinary R objects and serialized as
+JSON, which is rendered in the browser via the JavaScript **lt** runtime.
+
+This difference is visible in the API. In **DT**, interactivity is mostly a
+collection of DataTables options and extensions. In **lt**, the common
+interactive features have named arguments in one function,
+`lt_interactive()`.
+
+## The phrasebook {#sec:dt-mapping}
+
+### Building the table
+
+@tab:dt-build maps the basic constructor and the most common display arguments.
+
+:::: {.table #tab:dt-build}
+::: caption
+[ ](#@tab:dt-build) Building a table: **DT** and **lt**.
+:::
+
+| DT | lt |
+|------------------------------------|--------------------------------------------|
+| `datatable(x)` | `lt(x)` (@sec:verbs) |
+| `rownames = FALSE` | row names are not shown; make them a column if needed (@sec:printing) |
+| `colnames = c("A", "B")` | `lt_label(a = "A", b = "B")` (@sec:labels) |
+| `caption = "Results"` | `lt_header(title = "Results")` (@sec:labels) |
+| `escape = TRUE` | the default; use `lt_html()` only for trusted body HTML (@sec:html) |
+| `options = list(...)` | named arguments of `lt_interactive()` or an `lt_*()` verb (@sec:dt-mapping) |
+::::
+
+For example, this **DT** table has a caption and renamed columns:
+
+```r
+DT::datatable(
+  iris, colnames = c("Sepal length" = "Sepal.Length"),
+  caption = "Iris measurements"
+)
+```
+
+The equivalent **lt** code is:
+
+```r
+lt(iris) |>
+  lt_label(Sepal.Length = "Sepal length") |>
+  lt_header(title = "Iris measurements")
+```
+
+Use `lt_html()` when a whole body column contains trusted HTML. This is
+deliberate: escaping table content is the safe default, particularly in
+dynamic applications. For a title, label, or note that contains intentional
+HTML, wrap the value in `I()`.
+
+**DT** shows row names by default when they exist. **lt** does not invent a
+row-name column: if row names are part of the table's meaning, make them an
+ordinary column first.
+
+```r
+iris2 = cbind(name = rownames(iris), iris)
+rownames(iris2) = NULL
+lt(iris2) |> lt_label(name = "Sample")
+```
+
+### Sorting, searching, filtering, and paging
+
+@tab:dt-interactive maps the most common DataTables options to named **lt**
+arguments.
+
+:::: {.table #tab:dt-interactive}
+::: caption
+[ ](#@tab:dt-interactive) Interactive options: **DT** and **lt**.
+:::
+
+| DT | lt |
+|------------------------------------|--------------------------------------------|
+| `options$ordering = FALSE` | `lt_interactive(sort = FALSE)` (@sec:sort) |
+| `options$searching = FALSE` | `lt_interactive(search = FALSE)` (@sec:search) |
+| `options$pageLength = 25` | `lt_interactive(pager = 25)` (@sec:paging) |
+| `options$lengthMenu = c(10, 25, 50)` | `lt_interactive(pager = c(10, 25, 50))` (@sec:paging) |
+| `filter = "top"` / `"bottom"` | `lt_interactive(filter = TRUE)` (@sec:filter) |
+| no filters | `lt_interactive(filter = FALSE)` (@sec:filter) |
+| `options$columnDefs` with `visible = FALSE` | `lt_hide()` (@sec:columns) |
+| `options$autoWidth = FALSE` | no direct equivalent; set widths with `lt_width()` (@sec:align) |
+| no equivalent in DT's bundled API | `lt_interactive(resize = TRUE)` (@sec:columns) |
+::::
+
+`lt_interactive()` supplies sorting, a table-wide search box, per-column
+filters, paging, and resizable columns in one place. Its filters can also be
+typed: `"select"` makes a value menu, `"range"` makes a numeric or date range
+slider, and `"checklist"` makes a checklist. `"auto"` chooses a useful
+control from the column's data.
+
+```r
+lt(iris) |> lt_interactive(
+  sort = ~ Species + -Petal.Length,
+  search = TRUE,
+  filter = list(
+    Species = "select",
+    Sepal.Length = "range",
+    TRUE
+  ),
+  pager = c(10, 25, Inf)
+)
+```
+
+The initial sort in this example is by `Species`, then by descending
+`Petal.Length`. Unlike a DataTables column index, a one-sided formula names
+columns directly and remains readable when the table changes.
+
+### DT extensions
+
+The **DT** package bundles DataTables extensions; @tab:dt-extensions summarizes
+the ones supported by **DT**.
+
+:::: {.table #tab:dt-extensions}
+::: caption
+[ ](#@tab:dt-extensions) DataTables extensions and their **lt** counterparts.
+:::
+
+| DT extension | What it does | lt counterpart |
+|------------------------------------|--------------------------------------------|--------------------------------------------|
+| `AutoFill` | Drag a cell handle to fill values | No direct equivalent; use `lt_input()` for editing (@sec:shiny-input) |
+| `Buttons` | Copy, export, print, and column-visibility buttons | `lt_interactive(download = TRUE)` (@sec:download), `lt_export()` (@sec:export), or `lt_interactive(hide = NA)` (@sec:column-menu); no general button API |
+| `ColReorder` | Drag headers to reorder columns | `lt_move()` changes the initial order; no reader-dragged reorder (@sec:move-hide) |
+| `DateTime` | Date/time picker used by extensions | `lt_date()` formats dates (@sec:date); `lt_interactive(filter = "auto")` supplies date filters (@sec:filter) |
+| `FixedColumns` | Keep columns visible during horizontal scrolling | No direct equivalent |
+| `FixedHeader` | Keep the header visible while scrolling | default in `lt()`; see @sec:scroll-box |
+| `KeyTable` | Keyboard navigation between cells | No direct equivalent |
+| `Responsive` | Collapse columns on narrow screens | `lt_interactive(hide = NA)` gives manual visibility control (@sec:column-menu); no automatic collapse |
+| `RowGroup` | Display grouped rows | `lt_group()` (@sec:group) |
+| `RowReorder` | Drag rows into a new order | No direct equivalent |
+| `Scroller` | Virtual scrolling for large client-side tables | `lt_serve()` fetches pages from the server instead (@sec:large-data) |
+| `SearchBuilder` | Build compound search expressions through a UI | `lt_interactive(search = TRUE, filter = "auto")` (@sec:query, @sec:filter); no builder UI |
+| `SearchPanes` | Filter through a set of value panes | `lt_interactive(filter = "checklist")` or `"select"` (@sec:filter) |
+| `Select` | Select rows, columns, or cells | No direct equivalent |
+| `StateRestore` | Save and restore named table states | No direct equivalent |
+::::
+
+@tab:dt-extensions gives the closest **lt** feature, not necessarily
+identical behavior. For example, `lt_serve()` and `Scroller` both help with
+large data,
+but **lt** requests pages explicitly whereas Scroller renders a virtual
+scrolling viewport. Likewise, `lt_move()` sets a table's layout in R; it does
+not add a drag handle to the header.
+
+### Formatting values
+
+**DT** formatting helpers modify the widget's display through JavaScript
+renderers. **lt** records formatting instructions in the table specification,
+so the raw values remain available to the browser. The common mappings are in
+@tab:dt-format.
+
+:::: {.table #tab:dt-format}
+::: caption
+[ ](#@tab:dt-format) Formatting values: **DT** and **lt**.
+:::
+
+| DT | lt |
+|------------------------------------|--------------------------------------------|
+| `formatRound("x", 2)` | `lt_format(~ x, decimals = 2)` (@sec:number) |
+| `formatPercentage("x", 1)` | `lt_format(~ x, decimals = 1, percent = TRUE)` (@sec:number) |
+| `formatCurrency("x", "$", 2)` | `lt_format(~ x, decimals = 2, prefix = "$")` (@sec:number) |
+| `formatString("x", prefix = "$")` | `lt_format(~ x, prefix = "$")` (@sec:number) |
+| `formatDate("date", ...)` | `lt_date(~ date, ...)` (@sec:date) |
+::::
+
+For example:
+
+```r
+lt(iris) |> lt_format(~ Sepal.Length + Sepal.Width, decimals = 2)
+```
+
+### Styles and conditional colors
+
+**DT** uses `formatStyle()` and `styleInterval()` to add CSS to cells. **lt**
+uses `lt_style()` for cell or row styles and `lt_color()` for values mapped to
+a palette. The selection interface is formula-based, so the rule remains
+independent of column positions.
+
+```r
+# DT
+DT::datatable(iris) |>
+  DT::formatStyle(
+    "Sepal.Length",
+    backgroundColor = DT::styleInterval(6, c("white", "lightblue"))
+  )
+
+# lt
+lt(iris) |>
+  lt_color(~ Sepal.Length, palette = c("white", "lightblue"),
+    domain = c(4, 8))
+```
+
+For a fixed CSS declaration, use `lt_style()`:
+
+```r
+lt(iris) |> lt_style(~ Species, bold = TRUE)
+```
+
+For table-wide CSS, `lt_css()` is usually a better fit than repeating a style
+on every cell. See @chp:style for the full styling vocabulary.
+
+## Server-side data and large tables {#sec:dt-server}
+
+`datatable(..., server = TRUE)` keeps the data on the server and asks
+DataTables for the current page. The corresponding **lt** operation is
+`lt_serve()`: the browser sends its sort, filter, search, and page state, and
+the server returns only the rows needed for that view. See @sec:large-data.
+
+In a Shiny app, use `render_lt()` instead. **lt** registers the data endpoint
+with the current Shiny session, so no separate local server is started. This
+is described in @sec:serve and @sec:shiny-output.
+
+`lt_serve()` is intentionally narrower than a general DataTables server
+endpoint. It is designed for **lt**'s own sorting, searching, filters, and
+pager, and does not support row groups, indentation, or row-specific styles in
+server mode. For custom backends, pass `url` and the column summaries required
+by the interactive controls.
+
+## Shiny outputs, selection, and editing {#sec:dt-shiny}
+
+@tab:dt-shiny maps the output bindings between **DT** and **lt**.
+
+:::: {.table #tab:dt-shiny}
+::: caption
+[ ](#@tab:dt-shiny) Shiny bindings: **DT** and **lt**.
+:::
+
+| DT | lt |
+|------------------------------------|--------------------------------------------|
+| `DTOutput("tbl")` | `lt_output("tbl")` (@sec:shiny-output) |
+| `renderDT(expr)` | `render_lt(expr)` (@sec:shiny-output) |
+| `replaceData(proxy, data)` | closest counterpart: `lt_update(session, inputId, data)` for replacing an editable table; no proxy equivalent (@sec:update) |
+| `editable = TRUE` | `lt_input(inputId, data)` (@sec:shiny-input) |
+::::
+
+An editable **DT** table is normally read through `input$tbl_cell_edit` and
+updated with a proxy. **lt** offers a simpler whole-table input: edits arrive
+as a data frame in `input$tbl`, and `lt_update()` replaces the table.
+
+```r
+ui = shiny::fluidPage(
+  lt_input("tbl", iris[1:6, ], "Edit the measurements:",
+    columns = ~ Sepal.Length + Sepal.Width),
+  shiny::verbatimTextOutput("value")
+)
+
+server = function(input, output, session) {
+  output$value = shiny::renderPrint(input$tbl)
+}
+```
+
+There is no direct equivalent of **DT**'s row, column, or cell selection input.
+
+## A runnable migration {#sec:dt-demo}
+
+Here is a compact **DT** table with the usual features:
+
+```r
+DT::datatable(
+  iris,
+  filter = "top",
+  options = list(pageLength = 10, lengthMenu = c(10, 25, 50))
+) |>
+  DT::formatRound(c("Sepal.Length", "Sepal.Width"), 2) |>
+  DT::formatStyle(
+    "Petal.Length",
+    backgroundColor = DT::styleInterval(3, c("white", "lightyellow"))
+  )
+```
+
+The **lt** version keeps the same data, formatting, filtering, and conditional
+color while making the interactive behavior explicit:
+
+```r
+lt(iris) |>
+  lt_format(~ Sepal.Length + Sepal.Width, decimals = 2) |>
+  lt_color(~ Petal.Length, palette = c("white", "lightyellow"),
+    domain = c(1, 7)) |>
+  lt_interactive(
+    filter = "auto",
+    pager = c(10, 25, 50)
+  )
+```
+
+That is the main migration pattern: move DataTables options to named
+`lt_interactive()` arguments, move display helpers to the corresponding
+`lt_*()` verbs.
