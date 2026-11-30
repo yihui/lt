@@ -26,5 +26,8 @@ to things that read the whole row, such as an interactive table's row detail
 (see the \code{detail} argument of \code{\link[=lt_interactive]{lt_interactive()}}).
 }
 \examples{
-lt(head(mtcars)) |> lt_hide(~ gear + carb)
+tbl = lt(esoph[1:3, ]) |> lt_hide(~ ncases + ncontrols)
+tbl
+# the hidden data still reaches the row detail
+tbl |> lt_interactive(detail = ~ ncases + ncontrols)
 }

@@ -18,13 +18,23 @@
 #'
 #' @param data A data frame (or anything coercible to one).
 #' @param ... Arguments passed to methods.
+#' @param wide For a time series (class `ts`), whether to lay a single monthly
+#'   or quarterly series out with one row per year and one column per month or
+#'   quarter. Otherwise, the table has a `Time` column and one column per
+#'   series (`value` for a single series). The default is `TRUE` only for a
+#'   single series with a frequency of 4 or 12.
 #' @param auto_format Whether to automatically format numeric columns (rounding,
-#'   thousand separators, percentage detection). Set to `FALSE` to disable
+#'   thousand separators, percentage detection) and date/time columns (as
+#'   `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`). Set to `FALSE` to disable
 #'   for the whole table; use [lt_format()] on specific columns to disable
 #'   selectively.
 #' @param auto_label Whether to automatically clean column names for display
 #'   by replacing separators (`.` and `_`) with spaces. Set to `FALSE` to
 #'   show raw column names.
+#' @param show_types Whether to tag each column with its type (e.g., `<dbl>`,
+#'   `<chr>`, `<fct>`, `<date>`) under the column labels, like the types
+#'   printed under a tibble's column names. In an interactive table (see
+#'   [lt_interactive()]), the filter controls follow the tags.
 #' @section HTML in cells:
 #' By default all cell values and text (titles, labels, footnotes, ...) are
 #' HTML-escaped, so special characters like `<`, `>`, and `&` render as
@@ -71,12 +81,31 @@
 #' @return A table object that can be piped into `lt_*()` functions.
 #' @export
 #' @examples
-#' lt(head(mtcars[, 1:4]))
+#' d = data.frame(
+#'   total_sales = c(1234567.891, 98765.4321),
+#'   growth_pct = c(0.1234, 0.0567),
+#'   start = as.Date(c("2024-01-15", "2024-06-30"))
+#' )
+#' # numbers, percentages, and column names are cleaned up for display
+#' lt(d)
+#' # raw column names and values
+#' lt(d, auto_label = FALSE, auto_format = FALSE)
+#' # a type tag under each column label
+#' lt(d, show_types = TRUE)
+#' # a monthly time series: one row per year, one column per month
+#' lt(AirPassengers)
+#' # a quarterly series, as a Time and value table; multiple series get a
+#' # column each
+#' q = ts(c(10.2, 11.5, 9.8, 12.1, 13.4, 12.9), start = c(2023, 1), frequency = 4)
+#' lt(q, wide = FALSE)
+#' lt(cbind(sales = q, cost = q * 0.6))
 lt = function(data, ...) UseMethod('lt')
 
 #' @rdname lt
 #' @export
-lt.default = function(data, auto_format = TRUE, auto_label = TRUE, ...) {
+lt.default = function(
+  data, auto_format = TRUE, auto_label = TRUE, show_types = FALSE, ...
+) {
   grp = if (inherits(data, 'grouped_df'))
     setdiff(names(attr(data, 'groups')), '.rows')
   data = as.data.frame(
@@ -85,8 +114,48 @@ lt.default = function(data, auto_format = TRUE, auto_label = TRUE, ...) {
   x = structure(list(data = data, ops = list()), class = 'lt_tbl')
   if (!auto_format) x$auto_format = FALSE
   if (!auto_label) x$auto_label = FALSE
+  # Dates ship as plain strings, so the browser must be told which columns they are
+  if (length(dc <- names(data)[vapply(data, inherits, NA, 'Date')])) x$dates = I(dc)
+  if (show_types) x$types = lapply(data, type_tag)
   if (length(grp)) x$row_group = I(grp)
   x
+}
+
+#' @rdname lt
+#' @export
+lt.ts = function(
+  data, wide = NCOL(data) == 1 && frequency(data) %in% c(4, 12), ...
+) {
+  fr = frequency(data)
+  tm = as.numeric(time(data))
+  # a tiny offset guards against floating-point error in the year boundaries
+  yr = floor(tm + 1e-6)
+  cyc = as.integer(cycle(data))
+  nms = if (fr == 12) month.abb else if (fr == 4) paste0('Q', 1:4) else seq_len(fr)
+  d = if (wide && NCOL(data) == 1) {
+    m = tapply(as.numeric(data), list(yr, cyc), identity)
+    data.frame(Year = rownames(m), m, check.names = FALSE, row.names = NULL) |>
+      setNames(c('Year', nms[as.integer(colnames(m))]))
+  } else {
+    d = if (NCOL(data) == 1) data.frame(value = as.numeric(data)) else
+      as.data.frame(data, check.names = FALSE)
+    # label times by year and period ("1949 Jan", "1991 #130") when they fall on
+    # whole periods; otherwise by their value
+    time = if (fr > 1 && isTRUE(all.equal(tm, yr + (cyc - 1) / fr)))
+      paste(yr, if (fr %in% c(4, 12)) nms[cyc] else paste0('#', cyc)) else
+      format(tm, trim = TRUE)
+    cbind(Time = time, d)
+  }
+  lt.default(d, ...)
+}
+
+# A column's type as a short tag, in the style of tibble's printing
+type_tag = function(x) {
+  tag = if (is.factor(x)) 'fct' else if (inherits(x, 'Date')) 'date' else
+    if (inherits(x, 'POSIXt')) 'time' else if (is.integer(x)) 'int' else
+    if (is.double(x)) 'dbl' else if (is.character(x)) 'chr' else
+    if (is.logical(x)) 'lgl' else if (is.list(x)) 'list' else abbreviate(class(x)[1])
+  paste0('<', tag, '>')
 }
 
 drop_null = function(x) x[!vapply(x, is.null, logical(1))]

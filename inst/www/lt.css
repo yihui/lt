@@ -25,11 +25,20 @@
       text-align: left;
       &.lt-row-open { border-bottom-color: transparent; }
     }
+    /* the last group's cell ends the body: no separator above the footer */
+    tr:not(:has(~ tr th.lt-row-group)) th.lt-row-group { border-bottom: none; }
   }
   thead th {
     border-bottom: 1px solid #888;
     &:not(:first-child) { border-left: var(--bg); }
     &:not(:last-child) { border-right: var(--bg); }
+  }
+  /* the whole header (spanners, labels, controls) stays in view when .lt-wrap
+   * scrolls; opaque background hides scrolled content */
+  thead { position: sticky; top: 0; z-index: 2; background: Canvas; }
+  .lt-type {
+    font-size: 0.8em;
+    opacity: 0.6;
   }
   .lt-indent { padding-left: 1em; }
   .lt-spanner-row {
@@ -37,12 +46,14 @@
     .lt-spanner-empty { border-bottom: none; }
   }
 
+  .lt-summary { font-weight: bold; }
   .lt-footer {
-    font-size: 0.85em;
-    .lt-footnote:first-child td { border-top: 1px solid #aaa; }
+    .lt-summary :is(td, th) { border-top: 1px solid #888; }
+    .lt-footnote:not(.lt-footnote + *) td { border-top: 1px solid #aaa; }
     .lt-source-note:first-child td { border-top: 1px dashed #aaa; }
-    .lt-source-note td { font-style: italic; }
+    .lt-source-note { font-style: italic; }
   }
+  .lt-footnote, .lt-source-note, .lti-pager-row { font-size: 0.85em; }
 
   .al-r { text-align: right; }
   .al-c { text-align: center; }

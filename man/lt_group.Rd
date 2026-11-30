@@ -11,8 +11,11 @@ lt_group(x, ..., sep = "auto", sort = TRUE)
 
 \item{...}{A column name, integer position, or formula (e.g., \code{~col} or
 \code{~col1 + col2}) to group by column values, or named arguments of the form
-\code{"Label" = rows} (integer vector of 1-based row indices) for manual
-groups. Unnamed character strings reorder previously defined groups.}
+\code{"Label" = rows} for manual groups. The rows are integer indices
+(1-based), a logical vector, or a one-sided formula evaluated in the data
+(e.g., \code{~ len > 10}) that gives one. Groups appear in the order given, and
+rows in no group stay at the end. Unnamed character strings reorder
+previously defined groups.}
 
 \item{sep}{If \code{TRUE}, render groups as full-width separator rows instead
 of the default rowspan style. Only supports a single grouping column. The
@@ -34,15 +37,22 @@ rowspan cells on the left). Use \code{sep = TRUE} to render groups as
 full-width separator rows instead of rowspan.
 }
 \examples{
-# Group by a column (rowspan, default)
-d = data.frame(arm = c("Placebo", "Placebo", "Treatment", "Treatment"),
-               stat = c("n", "Mean", "n", "Mean"), value = c(30, 4.2, 31, 6.8))
+d = data.frame(
+  arm = c("Placebo", "Placebo", "Treatment", "Treatment"),
+  stat = c("n", "Mean", "n", "Mean"), value = c(30, 4.2, 31, 6.8)
+)
+# group by a column: spanning cells on the left
 lt(d) |> lt_group(~ arm)
-
-# Separator-row style
+# full-width separator rows instead
 lt(d) |> lt_group(~ arm, sep = TRUE)
+# keep the original row order rather than sorting by group
+lt(d[c(3, 1, 4, 2), ]) |> lt_group(~ arm, sort = FALSE)
 
-# Manual groups (always separator rows)
-lt(head(mtcars)) |>
-  lt_group("First three" = 1:3, "Last three" = 4:6)
+# manual groups: name the rows (always separator rows)
+tbl = lt(ToothGrowth[1:6, ])
+tbl |> lt_group("First three" = 1:3, "Last three" = 4:6)
+# ... or give a condition on the data
+tbl |> lt_group(Short = ~ len <= 8, Long = ~ len > 8)
+# unnamed labels reorder the groups
+lt(d) |> lt_group(~ arm, sep = TRUE) |> lt_group("Treatment", "Placebo")
 }

@@ -1,4 +1,4 @@
-# Claude Instructions
+# Agent Instructions
 
 ## Testing locally with litedown::fuse()
 
@@ -74,6 +74,11 @@ assert('expectation message', {
 ```
 
 -   Use `has_error()` instead of `tryCatch()` for error testing
+-   Match fixed strings with `I()` instead of escaping regex characters, e.g.,
+    `has_match(html, I('<circle cx="40"'))`; use `.*` regexes only when you need
+    them
+-   Negate a match with `!` on the pattern, not on the call:
+    `has_match(html, !I("<style>"))`, never `!has_match(html, "<style>")`
 -   Never use `:::` to access internal functions in tests; testit exposes
     internal functions automatically, so call them directly
 
@@ -155,8 +160,42 @@ that only a maintainer would care about. Don't frame behavior against a past or
 alternative implementation the user never saw — state it directly ("the header
 joins all names", not "… rather than just the first").
 
+In examples (roxygen, book, `examples/`), select columns with the formula
+interface (`~ rate`, `~ hp + wt`) rather than character vectors, wherever the
+lt function accepts a formula. Keep character names where a formula doesn't
+fit: arguments that take a single name (`after =`), `-` prefixes in `sort`,
+non-syntactic column names, and demos that compare the alternatives. Helpers
+defined outside lt (e.g., recipe functions in the gt chapter) keep their own
+plain interface: don't change them to take formulas.
+
+In prose (book chapters, vignettes, Rd text), write package names in bold:
+**gt**, **lt**, **xfun**. Leave them plain inside code spans and headings. After
+adding or editing prose, check your lines for bare package names.
+
+Refer to numbered elements (tables, figures, sections, chapters, and similar
+elements) with their cross-reference syntax, such as `@sec:intro` or
+`@tab:results`. Do not use vague phrases such as "the following table", "the
+section below", or "the section above" when a numbered cross-reference is
+available. Do not add generated prefixes such as "Table", "Section", or
+"Figure" before a cross-reference. Also avoid "these", "following", or other
+wording that implies a table or figure immediately follows the sentence;
+introduce the element independently because it may float when the book is
+paginated.
+
+After editing a paragraph or code line, re-wrap it to 80 columns, in Rmd and R
+alike (except `NEWS.md`, which is never hard-wrapped), so no line you touched
+runs long.
+
+Write lists loose: put a blank line between items (and between a list and the
+text around it), in roxygen, Rmd, and Markdown alike. Tight lists render as one
+run-on block in some outputs.
+
 In `NEWS.md`, never hard-wrap: one line per bullet (and sub-bullet). Readability
 comes from the bullet structure, not from wrapping.
+
+Order `NEWS.md` bullets within a version by importance to users, most
+important first: breaking changes, new features, changes to existing behavior,
+bug fixes, then documentation and internal changes.
 
 ### Verify browser fixes
 
@@ -171,6 +210,23 @@ declarations, assignments) belongs in the `js` argument, which runs before it.
 Putting statements in `expr` makes `(var c = ...)` a syntax error: the load
 handler never runs, nothing is stamped, and the test fails only as a probe
 timeout (`failed to read the probe value from the browser`), not a clear error.
+
+### Site groups
+
+The manual and examples pages of the site are grouped in `site/_litedown.yml`
+(fields `manual` and `examples` under `site`). When you add a new exported
+function (help page), add its topic to a group under `manual`; when you add a
+new file under `examples/`, add it to a group under `examples` by its number
+prefix (e.g., `"04-*"`), or create a new group if none fits. Items that do not
+belong to any group are put in an `Other` group, and a name in the config that
+matches nothing is an error, so also update the config when you rename or
+delete a function or an example.
+
+Manual names are Rd topic names (the `\name{}`, not an alias), and only
+non-internal topics appear on the site. Do not list a topic that is
+`@keywords internal` (e.g., `lt-package`, `reexports`): the build fails. Check
+each name against `man/` before committing, since litedown stops at the first
+miss.
 
 ### Git workflow
 

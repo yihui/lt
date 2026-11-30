@@ -26,5 +26,9 @@ moved columns. Use \code{NULL} to move to the start.}
 Rearrange column display order without modifying the data frame.
 }
 \examples{
-lt(head(mtcars)) |> lt_move(~ gear + carb, after = "mpg")
+tbl = lt(airquality[1:3, ])
+# after a column (by name or position)
+tbl |> lt_move(~ Month + Day, after = "Ozone")
+# to the front
+tbl |> lt_move(~ Temp, after = NULL)
 }

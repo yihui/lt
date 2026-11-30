@@ -6,9 +6,10 @@
 #' @return `x` with the header recorded.
 #' @export
 #' @examples
-#' lt(head(mtcars)) |> lt_header("Motor Trend Cars", "First 6 rows")
-#' # raw HTML title
-#' lt(head(mtcars)) |> lt_header(I("<em>Motor Trend</em> Cars"))
+#' d = ToothGrowth[1:3, ]
+#' lt(d) |> lt_header("Tooth Growth in Guinea Pigs", "First 3 rows")
+#' # a title only; raw HTML (wrap in I())
+#' lt(d) |> lt_header(I("<em>Tooth</em> Growth"))
 lt_header = function(x, title = NULL, subtitle = NULL) {
   x$header = drop_null(list(title = title, subtitle = subtitle))
   x
@@ -35,13 +36,16 @@ lt_header = function(x, title = NULL, subtitle = NULL) {
 #' @return `x` with the spanner recorded.
 #' @export
 #' @examples
-#' tbl = lt(head(iris))
-#' # Explicit spanner
+#' tbl = lt(iris[1:3, ])
+#' # a formula gives the label (LHS) and the columns (RHS)
 #' tbl |> lt_spanner(Sepal ~ Sepal.Length + Sepal.Width)
-#' # Auto-infer from column names
+#' # or the label and the columns separately; raw HTML label (wrap in I())
+#' tbl |> lt_spanner(I("<em>Petal</em>"), ~ Petal.Length + Petal.Width)
+#' # infer spanners from shared prefixes
 #' tbl |> lt_spanner()
-#' # raw HTML label (wrap in I())
-#' tbl |> lt_spanner(I("<em>Sepal</em>"), ~ Sepal.Length + Sepal.Width)
+#' # ... split at another separator
+#' d = data.frame(`Sales:Q1` = 1:2, `Sales:Q2` = 3:4, `Cost:Q1` = 5:6, check.names = FALSE)
+#' lt(d) |> lt_spanner(sep = ":")
 lt_spanner = function(x, label, columns, sep = '[._]') {
   if (missing(label) && missing(columns)) {
     x$auto_span = if (identical(sep, '[._]')) TRUE else sep
@@ -66,8 +70,11 @@ lt_spanner = function(x, label, columns, sep = '[._]') {
 #' @inheritParams lt_align
 #' @param ... A column name, integer position, or formula (e.g., `~col` or
 #'   `~col1 + col2`) to group by column values, or named arguments of the form
-#'   `"Label" = rows` (integer vector of 1-based row indices) for manual
-#'   groups. Unnamed character strings reorder previously defined groups.
+#'   `"Label" = rows` for manual groups. The rows are integer indices
+#'   (1-based), a logical vector, or a one-sided formula evaluated in the data
+#'   (e.g., `~ len > 10`) that gives one. Groups appear in the order given, and
+#'   rows in no group stay at the end. Unnamed character strings reorder
+#'   previously defined groups.
 #' @param sep If `TRUE`, render groups as full-width separator rows instead
 #'   of the default rowspan style. Only supports a single grouping column. The
 #'   default `'auto'` uses separator rows when there is a single character
@@ -79,17 +86,24 @@ lt_spanner = function(x, label, columns, sep = '[._]') {
 #' @return `x` with the row groups recorded.
 #' @export
 #' @examples
-#' # Group by a column (rowspan, default)
-#' d = data.frame(arm = c("Placebo", "Placebo", "Treatment", "Treatment"),
-#'                stat = c("n", "Mean", "n", "Mean"), value = c(30, 4.2, 31, 6.8))
+#' d = data.frame(
+#'   arm = c("Placebo", "Placebo", "Treatment", "Treatment"),
+#'   stat = c("n", "Mean", "n", "Mean"), value = c(30, 4.2, 31, 6.8)
+#' )
+#' # group by a column: spanning cells on the left
 #' lt(d) |> lt_group(~ arm)
-#'
-#' # Separator-row style
+#' # full-width separator rows instead
 #' lt(d) |> lt_group(~ arm, sep = TRUE)
+#' # keep the original row order rather than sorting by group
+#' lt(d[c(3, 1, 4, 2), ]) |> lt_group(~ arm, sort = FALSE)
 #'
-#' # Manual groups (always separator rows)
-#' lt(head(mtcars)) |>
-#'   lt_group("First three" = 1:3, "Last three" = 4:6)
+#' # manual groups: name the rows (always separator rows)
+#' tbl = lt(ToothGrowth[1:6, ])
+#' tbl |> lt_group("First three" = 1:3, "Last three" = 4:6)
+#' # ... or give a condition on the data
+#' tbl |> lt_group(Short = ~ len <= 8, Long = ~ len > 8)
+#' # unnamed labels reorder the groups
+#' lt(d) |> lt_group(~ arm, sep = TRUE) |> lt_group("Treatment", "Placebo")
 lt_group = function(x, ..., sep = 'auto', sort = TRUE) {
   args = list(...)
   nms = names(args)
@@ -106,9 +120,18 @@ lt_group = function(x, ..., sep = 'auto', sort = TRUE) {
     add_op(x, 'group_order', order = I(as.character(unlist(args))))
   } else {
     for (i in seq_along(args))
-      x = add_op(x, 'row_group', label = nms[i], rows = I(as.integer(args[[i]])))
+      x = add_op(x, 'row_group', label = nms[i],
+        rows = I(group_rows(args[[i]], x$data)))
     x
   }
+}
+
+# Rows of a manual group: indices, a logical vector, or a one-sided formula
+# evaluated in the data (NA counts as no match)
+group_rows = function(rows, data) {
+  if (inherits(rows, 'formula'))
+    rows = eval(rows[[length(rows)]], data, environment(rows))
+  as.integer(if (is.logical(rows)) which(rows) else rows)
 }
 
 #' Add a footnote
@@ -131,29 +154,28 @@ lt_group = function(x, ..., sep = 'auto', sort = TRUE) {
 #' @return `x` with the footnote recorded.
 #' @export
 #' @examples
-#' lt(head(mtcars)) |>
-#'   lt_footnote("Source: 1974 Motor Trend US magazine.", "title")
-#' # raw HTML footnote (wrap in I())
-#' lt(head(mtcars)) |>
-#'   lt_footnote(I("See <a href='#'>docs</a>."), "title")
-#'
-#' # a footnote for each of the six locations
 #' d = data.frame(
 #'   Arm   = c("Treatment", "Treatment", "Control", "Control"),
 #'   Stat  = c("n", "Mean", "n", "Mean"),
 #'   Value = c(31, 6.8, 30, 4.2),
 #'   SE    = c(NA, 0.42, NA, 0.38)
 #' )
-#' lt(d) |>
+#' tbl = lt(d) |>
 #'   lt_group(~ Arm) |>
-#'   lt_header(title = "Study Results", subtitle = "Two arms") |>
-#'   lt_spanner(Summary ~ Value + SE) |>
+#'   lt_header("Study Results", "Two arms") |>
+#'   lt_spanner(Summary ~ Value + SE)
+#' # one footnote for each of the six locations
+#' tbl |>
 #'   lt_footnote("Source: simulated trial data.", "title") |>
 #'   lt_footnote("Intention-to-treat population.", "subtitle") |>
-#'   lt_footnote("Standard error of the mean.", "column", "SE") |>
-#'   lt_footnote("Per-arm summary statistics.", "spanner", "Summary") |>
-#'   lt_footnote("Received active drug.", "group", "Treatment") |>
-#'   lt_footnote("SE undefined for counts.", "body", "SE", rows = c(1, 3))
+#'   lt_footnote("Standard error of the mean.", "column", ~ SE) |>
+#'   lt_footnote("Per-arm summary statistics.", "spanner", ~ Summary) |>
+#'   lt_footnote("Received active drug.", "group", ~ Treatment) |>
+#'   lt_footnote("SE is undefined for counts.", "body", ~ SE, rows = c(1, 3))
+#' # match groups by prefix, or all of them; raw HTML text (wrap in I())
+#' tbl |>
+#'   lt_footnote("Starts with T.", "group", "T", match = "starts_with") |>
+#'   lt_footnote(I("See <a href='#'>docs</a>."), "group", match = "all")
 lt_footnote = function(x, text, where, columns = NULL, rows = NULL, match = NULL) {
   columns = f_cols(columns, x$data)
   loc = switch(where,
@@ -188,9 +210,11 @@ lt_footnote = function(x, text, where, columns = NULL, rows = NULL, match = NULL
 #' @return `x` with the note recorded.
 #' @export
 #' @examples
-#' lt(head(mtcars)) |> lt_note("CI = confidence interval.")
-#' # raw HTML note (wrap in I())
-#' lt(head(mtcars)) |> lt_note(I("CI = <em>confidence interval</em>."))
+#' d = women[1:3, ]
+#' # several notes; raw HTML (wrap in I())
+#' lt(d) |>
+#'   lt_note("Average heights and weights of American women aged 30-39.") |>
+#'   lt_note(I("<b>height</b>: inches; <b>weight</b>: pounds."))
 lt_note = function(x, text) {
   x$notes = c(x$notes, list(text))
   x
@@ -212,7 +236,11 @@ lt_note = function(x, text) {
 #' @return `x` with the alignment recorded.
 #' @export
 #' @examples
-#' lt(head(mtcars)) |> lt_align(~ cyl + gear, "center")
+#' d = airquality[1:3, 1:4]
+#' # numbers align right by default; select columns by name or by a predicate
+#' lt(d) |>
+#'   lt_align(~ Wind, "center") |>
+#'   lt_align(~ startsWith(., "S"), "left")
 lt_align = function(x, columns, align = c('left', 'center', 'right')) {
   columns = f_cols(columns, x$data)
   align = match.arg(align)
@@ -241,20 +269,40 @@ lt_align = function(x, columns, align = c('left', 'center', 'right')) {
 #'   percent scale).
 #' @param prefix String prepended to each formatted value (e.g., `"$"`).
 #' @param suffix String appended to each formatted value (e.g., `" kg"`).
+#' @param transform A JavaScript function as a string. It must take two
+#'   arguments: the raw value and the formatted text, and return the displayed
+#'   text. It is called after numeric formatting, including `prefix` and
+#'   `suffix`, so it can customize any part of the display.
 #' @return `x` with the formatting recorded.
 #' @export
 #' @examples
-#' lt(head(mtcars)) |> lt_format(~ mpg + wt, decimals = 1, big_mark = ",")
-#' d = data.frame(Item = c("A", "B"), Price = c(1234.5, 678.9))
-#' lt(d) |> lt_format(~ Price, decimals = 2, big_mark = ",", prefix = "$")
-#' lt(d) |> lt_format(~ Price, sig_digits = 3)
+#' d = data.frame(
+#'   item = c("A", "B", "C"),
+#'   price = c(1234567.891, 98765.432, 4321.0987),
+#'   share = c(0.1234, 0.0567, 0.8199),
+#'   rate = c(12.34, 5.67, 81.99),
+#'   mass = c(123456.7, 98765.43, 1234.567),
+#'   weight = c(1250, 340.5, 89.12),
+#'   amount = c(1234.5, -1234.5, 0)
+#' )
+#' lt(d) |>
+#'   # decimals, a thousands mark, and a prefix
+#'   lt_format(~ price, decimals = 2, big_mark = ",", prefix = "$") |>
+#'   # percent: values are multiplied by 100; "%" only appends the sign
+#'   lt_format(~ share, decimals = 1, percent = TRUE) |>
+#'   lt_format(~ rate, decimals = 1, percent = "%") |>
+#'   # significant digits: 123456.7 becomes 123000
+#'   lt_format(~ mass, sig_digits = 3) |>
+#'   lt_format(~ weight, decimals = 1, suffix = " kg") |>
+#'   lt_format(~ amount, decimals = 2, big_mark = ",",
+#'     transform = "(v, s) => v < 0 ? `(${s.replace(/^−/, '')})` : s")
 # TODO: potential future params:
 #   decimal_mark - swap "." for "," (European locales, pairs with big_mark = ".")
 #   scale - multiply by a factor before display (e.g., 1e-6 for millions)
 #   sign - force sign on positive values (e.g., "+1.5")
 lt_format = function(
   x, columns, decimals = NULL, sig_digits = NULL, big_mark = NULL,
-  percent = NULL, prefix = NULL, suffix = NULL
+  percent = NULL, prefix = NULL, suffix = NULL, transform = NULL
 ) {
   if (!is.null(decimals) && !is.null(sig_digits))
     stop("Specify only one of 'decimals' and 'sig_digits', not both.")
@@ -263,7 +311,7 @@ lt_format = function(
   add_op(
     x, 'fmt_number', columns = I(cols), decimals = decimals,
     sig_digits = sig_digits, big_mark = if (nzchar(big_mark %||% '')) big_mark,
-    percent = pct, prefix = prefix, suffix = suffix
+    percent = pct, prefix = prefix, suffix = suffix, transform = transform
   )
 }
 
@@ -271,7 +319,9 @@ lt_format = function(
 #'
 #' Format date or datetime columns using JavaScript's native Date methods.
 #' The underlying data should be Date or POSIXt in R (serialized as
-#' `new Date(...)` for the browser).
+#' `new Date(...)` for the browser). Without this, such columns are shown as
+#' `YYYY-MM-DD` (dates) or `YYYY-MM-DD HH:MM:SS` (date-times) when
+#' `auto_format = TRUE` in [lt()].
 #'
 #' @inheritParams lt_align
 #' @param method A JS Date method name to call (e.g., `"toLocaleDateString"`,
@@ -291,21 +341,26 @@ lt_format = function(
 #'   (`"numeric"`, `"2-digit"`), `hour`, `minute`, `second` (`"numeric"`,
 #'   `"2-digit"`), `weekday` (`"long"`, `"short"`, `"narrow"`), and
 #'   `timeZoneName` (`"long"`, `"short"`). Only used when `method` is `NULL`.
-#' @note The formatted date may differ from the input date depending on the
-#'   viewer's local timezone. JavaScript's `new Date("2024-01-15")` parses
-#'   date-only strings as UTC midnight, but `toLocaleDateString()` converts to
-#'   the local timezone. For example, `2024-01-15` will display as
-#'   `2024-01-14` for a viewer at GMT-6. To avoid this, pass
-#'   `options = list(timeZone = "UTC")`.
+#' @note A date (without a time) is a calendar day and displays as the same day
+#'   in every time zone, so do not set `timeZone` for it: `timeZone = "UTC"`
+#'   would show `2024-01-14` for `2024-01-15` to a viewer east of Greenwich.
+#'   A date-time is an instant and displays in the viewer's local time zone by
+#'   default; set `options = list(timeZone = "UTC")` (or another zone) to show
+#'   the same clock time to everyone.
 #' @return `x` with the date formatting recorded.
 #' @export
 #' @examples
 #' d = data.frame(
 #'   event = c("Launch", "Update"),
-#'   date = as.Date(c("2024-01-15", "2024-06-30"))
+#'   date = as.Date(c("2024-01-15", "2024-06-30")),
+#'   time = as.POSIXct(c("2024-01-15 09:30:00", "2024-06-30 17:45:00"), tz = "UTC")
 #' )
-#' lt(d) |> lt_date(~ date)
-#' lt(d) |> lt_date(~ date, options = list(year = "numeric", month = "short"))
+#' # locale and Intl.DateTimeFormat options, or call a JavaScript Date method
+#' lt(d) |>
+#'   lt_date(~ date, locale = "fr-FR", options = list(
+#'     weekday = "long", day = "numeric", month = "long"
+#'   )) |>
+#'   lt_date(~ time, method = "toISOString")
 lt_date = function(x, columns, method = NULL, locale = NULL, options = NULL) {
   cols = as.character(f_cols(columns, x$data))
   add_op(
@@ -323,18 +378,19 @@ lt_date = function(x, columns, method = NULL, locale = NULL, options = NULL) {
 #'   label in [I()] to treat it as raw HTML. Alternatively, pass a single named
 #'   list or named character vector mapping column names to labels, which is
 #'   convenient when the labels are computed programmatically, e.g.
-#'   `lt_label(x, c(mpg = "Miles/Gallon", cyl = "Cylinders"))`, or as a single
+#'   `lt_label(x, c(mpg = "miles/gallon", cyl = "cylinders"))`, or as a single
 #'   `list(names, labels)` of two parallel vectors.
 #' @return `x` with the column label overrides recorded.
 #' @export
 #' @examples
-#' lt(head(mtcars)) |> lt_label(mpg = "Miles/Gallon", cyl = "Cylinders")
-#' # raw HTML label (wrap in I())
-#' lt(head(mtcars)) |> lt_label(mpg = I("Miles/Gallon<sup>*</sup>"))
-#' # a single named list or vector of labels
-#' lt(head(mtcars)) |> lt_label(c(mpg = "Miles/Gallon", cyl = "Cylinders"))
-#' # a single list(names, labels) of two parallel vectors
-#' lt(head(mtcars)) |> lt_label(list(c("mpg", "cyl"), c("Miles/Gallon", "Cylinders")))
+#' d = ToothGrowth[1:3, ]
+#' lt(d) |> lt_label(len = "length (mm)", dose = "dose (mg/day)")
+#' # raw HTML (wrap in I())
+#' lt(d) |> lt_label(len = I("length<sup>*</sup>"))
+#' # a named vector or list, handy when labels are computed
+#' lt(d) |> lt_label(c(len = "length (mm)", dose = "dose (mg/day)"))
+#' # a list of two parallel vectors: names and labels
+#' lt(d) |> lt_label(list(c("len", "dose"), c("length (mm)", "dose (mg/day)")))
 lt_label = function(x, ...) {
   add_op(x, 'label', labels = name_value_args(...))
 }
@@ -359,9 +415,15 @@ lt_label = function(x, ...) {
 #' @export
 #' @examples
 #' d = data.frame(
-#'   name = c("<a href='#a'>A</a>", "<a href='#b'>B</a>"), n = 1:2
+#'   name = c("<a href='#a'>A</a>", "<a href='#b'>B</a>"),
+#'   note = c("<b>bold</b>", "<i>italic</i>")
 #' )
+#' # escaped by default
+#' lt(d)
+#' # one column as raw HTML
 #' lt(d) |> lt_html(~ name)
+#' # all columns as raw HTML
+#' lt(d) |> lt_html()
 lt_html = function(x, columns) {
   x$html_cols = if (missing(columns)) TRUE else
     I(as.character(f_cols(columns, x$data)))
@@ -387,8 +449,15 @@ lt_html = function(x, columns) {
 #' @return `x` with the substitution recorded.
 #' @export
 #' @examples
-#' d = data.frame(x = c(1, 0, NA, 0.001))
-#' lt(d) |> lt_sub(missing = "n/a", zero = "—", small = 0.01, small_text = "<0.01")
+#' d = data.frame(
+#'   metric = c("HR", "p-value", "Events", "Rate"),
+#'   value = c(0.62, 0.0003, 0, NA),
+#'   other = c(NA, 0, 5, 1)
+#' )
+#' # all columns: custom text for NA, zero, and tiny values
+#' lt(d) |> lt_sub(missing = "n/a", zero = "—", small = 0.001, small_text = "< 0.001")
+#' # only chosen columns
+#' lt(d) |> lt_sub(~ value, missing = "n/a")
 lt_sub = function(x, columns = NULL, missing = NULL, zero = NULL,
                   small = NULL, small_text = NULL) {
   columns = f_cols(columns, x$data)
@@ -408,8 +477,14 @@ lt_sub = function(x, columns = NULL, missing = NULL, zero = NULL,
 #' @return `x` with the indentation recorded.
 #' @export
 #' @examples
-#' d = data.frame(label = c("Overall", "Male", "Female"), n = c(100, 55, 45))
-#' lt(d) |> lt_indent(2:3)
+#' d = data.frame(
+#'   label = c("Any AE", "Cardiac", "Tachycardia", "GI", "Nausea"),
+#'   n = c(45, 30, 15, 20, 12)
+#' )
+#' # one level
+#' lt(d) |> lt_indent(c(2, 4))
+#' # nested: rows by position, each with its level
+#' lt(d) |> lt_indent(c(2, 4), level = 1) |> lt_indent(c(3, 5), level = 2)
 lt_indent = function(x, rows, level = 1) {
   add_op(x, 'indent', rows = I(as.integer(rows)), level = as.integer(level))
 }
@@ -435,8 +510,17 @@ lt_indent = function(x, rows, level = 1) {
 #' @return `x` with the merge recorded.
 #' @export
 #' @examples
-#' d = data.frame(stat = c("Mean", "SD"), value = c(4.2, 1.1), ci = c("(2.0, 6.4)", "(0.5, 1.7)"))
-#' lt(d) |> lt_merge(~ value + ci, pattern = "{1} {2}")
+#' d = data.frame(
+#'   stat = c("Mean", "SD", "Median"),
+#'   value = c(4.2, 1.1, 3.9),
+#'   lo = c(2.0, 0.5, NA),
+#'   hi = c(6.4, 1.7, NA)
+#' )
+#' # drop the parenthesized part when a value is missing; the source columns
+#' # (all but the first) are hidden
+#' lt(d) |> lt_merge(~ value + lo + hi, pattern = "{1}<< ({2}, {3})>>")
+#' # keep the source columns visible
+#' lt(d) |> lt_merge(~ value + lo, hide = FALSE)
 lt_merge = function(x, columns, pattern = NULL, hide = TRUE) {
   columns = as.character(f_cols(columns, x$data))
   if (length(columns) < 2) stop('lt_merge() requires at least 2 columns')
@@ -453,7 +537,9 @@ lt_merge = function(x, columns, pattern = NULL, hide = TRUE) {
 #' @param columns Character names, integer positions, a one-sided formula
 #'   (predicate formulas such as `~ endsWith(., "_time")` are also allowed; see
 #'   [lt_align()]), or `NULL` for all.
-#' @param rows Integer vector of 1-based row indices (or `NULL` for all).
+#' @param rows Integer vector of 1-based row indices (or `NULL` for all). With
+#'   `rows` but no `columns` or `test`, the CSS applies to the whole row (its
+#'   `<tr>`), and cells can still override it.
 #' @param test A JavaScript function as a string (e.g., `"v => v < 0"`) that
 #'   receives the raw cell value and returns `true` to apply the style. When
 #'   `NULL`, the style applies unconditionally.
@@ -469,11 +555,16 @@ lt_merge = function(x, columns, pattern = NULL, hide = TRUE) {
 #' @return `x` with the style recorded.
 #' @export
 #' @examples
-#' tbl = lt(head(mtcars))
-#' tbl |>
-#'   lt_style("mpg", rows = 1L, bold = TRUE, borderBottom = "2px solid red")
-#' tbl |>
-#'   lt_style("mpg", test = "v => v > 20", class = "high") |>
+#' d = trees[1:4, ]
+#' # inline styles on chosen rows and columns, plus any CSS property
+#' lt(d) |>
+#'   lt_style(~ Girth, rows = 1, bold = TRUE, italic = TRUE, color = "#06c") |>
+#'   lt_style(~ Height, bg = "#ffd", borderBottom = "2px solid red")
+#' # all cells, when columns is omitted
+#' lt(d) |> lt_style(color = "gray")
+#' # a JavaScript test picks the cells; a class keeps the rules in lt_css()
+#' lt(d) |>
+#'   lt_style(~ Girth, test = "v => v > 8.5", class = "high") |>
 #'   lt_css(.high = list(background = "#cfc"))
 lt_style = function(x, columns = NULL, rows = NULL, test = NULL, class = NULL,
                     bold = NULL, italic = NULL, color = NULL, bg = NULL, ...) {
@@ -492,8 +583,180 @@ lt_style = function(x, columns = NULL, rows = NULL, test = NULL, class = NULL,
   add_op(x, 'style',
     columns = if (!is.null(columns)) I(as.character(columns)),
     rows = if (!is.null(rows)) I(as.integer(rows)),
-    test = if (!is.null(test)) xfun::js(test),
-    class = class, css = css)
+    test = test, class = class, css = css)
+}
+
+#' Color cells by value
+#'
+#' Fill the background of numeric cells with a color from a continuous scale,
+#' like `gt::data_color()`. Each value is mapped to a position between the low
+#' and high end of the domain, and its color is interpolated between the
+#' palette colors. Cells that are not finite numbers (such as `NA`) are left
+#' unfilled.
+#'
+#' @inheritParams lt_align
+#' @param columns Character names, integer positions, or a one-sided formula
+#'   (see [lt_align()]) of the numeric columns to color.
+#' @param palette Two or more colors (names or hex codes) spread evenly over the
+#'   domain, from low to high. A single color is used as the high end, with
+#'   white as the low end.
+#' @param domain A numeric vector `c(low, high)`: the values that get the first
+#'   and last palette colors (values outside are clamped). If `NULL` (the
+#'   default), each column uses its own range; give a domain to share one scale
+#'   across columns.
+#' @param contrast If `TRUE` (the default), set the text color of each filled
+#'   cell to black or white, whichever is more legible on its background. Use
+#'   `FALSE` to leave the text color alone and set it yourself with [lt_style()]
+#'   or [lt_css()].
+#' @return `x` with the coloring recorded.
+#' @export
+#' @examples
+#' d = data.frame(a = c(-2, 0, 2), b = c(-1, 1, 3), c = c(10, 20, NA))
+#' # one shared diverging scale for a and b; c has its own range (NA stays
+#' # unfilled), and a single color is the high end
+#' lt(d) |>
+#'   lt_color(~ a + b, c("steelblue", "white", "tomato"), domain = c(-3, 3)) |>
+#'   lt_color(~ c, "navy")
+#' # dark fills get white text automatically; contrast = FALSE turns that off
+#' lt(d) |> lt_color(~ a, c("white", "navy"), contrast = FALSE)
+lt_color = function(
+  x, columns, palette = c('white', '#fc8d59'), domain = NULL, contrast = TRUE
+) {
+  columns = f_cols(columns, x$data)
+  if (length(palette) == 1) palette = c('white', palette)
+  pal = grDevices::rgb(t(grDevices::col2rgb(palette)), maxColorValue = 255)
+  add_op(x, 'color', columns = I(as.character(columns)), palette = I(pal),
+    domain = if (!is.null(domain)) I(as.numeric(domain)),
+    contrast = if (!isTRUE(contrast)) FALSE)
+}
+
+#' Add summary rows
+#'
+#' Append rows that summarize the data: one after each group, a grand summary
+#' for the whole table, or both. A summary is whatever `fn` computes from a data
+#' frame, so a sum, a weighted mean, or a count are all the same call.
+#'
+#' Summary rows are shown in bold. A group summary closes its group. The grand
+#' summary sits at the bottom of the table. In an interactive table (see
+#' [lt_interactive()]), summary rows are not sorted, filtered, or counted as
+#' matches: a group summary follows its group's rows through sorting and
+#' disappears with the group when a filter removes all of its rows, while the
+#' grand summary stays put. The values are computed once, from all rows, and do
+#' not change as the table is filtered.
+#'
+#' Call `lt_summary()` before functions that refer to rows by position
+#' (e.g., [lt_style()] with `rows`), because summary rows shift the positions of
+#' the rows after them. Combine it with [lt_group()] on the same column as `by`
+#' so that each group's rows stay together.
+#'
+#' @inheritParams lt_align
+#' @param fn A function (or its name, such as `"sum"` or `"max"`) of one column
+#'   that returns its summary, applied to each column in `cols`; or a named list
+#'   of such functions, one per column. It is called with `na.rm = TRUE` when it
+#'   accepts that argument. Give exactly one of `fn` and `data_fn`.
+#' @param cols The columns that `fn` summarizes, when it is a single function.
+#'   Numeric columns by default.
+#' @param by A column name or one-sided formula (e.g., `~grp`) to summarize
+#'   each group of. Leave it `NULL` for a grand summary only.
+#' @param label The text of a group summary row, shown in `label_col`. By
+#'   default, the capitalized name of `fn` if it is a name (e.g., `"Sum"`), else
+#'   `"Subtotal"` (`"Total"` without `by`).
+#' @param grand The text of the grand summary row at the bottom; `FALSE` for
+#'   none. With `by`, `"Total"` by default. Without `by`, the one summary row is
+#'   the grand row, labeled `label`.
+#' @param label_col The column that shows `label` and `grand`; the first
+#'   column other than `by` by default.
+#' @param data_fn A function that takes a data frame (the rows of one group, or
+#'   of the whole table) and returns the summary values as a named list or data
+#'   frame of one row. Columns it does not return are left empty. Use this to
+#'   combine several columns, e.g., a weighted mean.
+#' @return `x` with the summary rows added.
+#' @export
+#' @examples
+#' d = data.frame(
+#'   grp = c("A", "A", "B", "B"), item = c("x", "y", "x", "y"),
+#'   n = c(10, 30, 20, 40), rate = c(0.12, 0.34, 0.56, 0.78)
+#' )
+#' # a function (or its name) for every numeric column, after each group + total
+#' lt(d) |> lt_group(~ grp, sep = TRUE) |> lt_summary("sum", by = ~ grp)
+#' # a grand summary only, with a different function per column
+#' lt(d) |> lt_summary(list(n = sum, rate = "mean"))
+#' # chosen columns, custom labels, shown in a chosen column; no grand row
+#' lt(d) |> lt_summary(
+#'   "max", ~ n, by = ~ grp, label = "Peak", grand = FALSE, label_col = "item"
+#' )
+#' # a function of the whole data frame, for a weighted mean
+#' total = function(x) list(n = sum(x$n), rate = weighted.mean(x$rate, x$n))
+#' lt(d) |>
+#'   lt_summary(data_fn = total, by = ~ grp, grand = "All") |>
+#'   lt_group(~ grp, sep = TRUE) |>
+#'   lt_format(~ rate, percent = TRUE, decimals = 1)
+lt_summary = function(
+  x, fn = NULL, cols = NULL, by = NULL,
+  label = NULL, grand = NULL, label_col = NULL, data_fn = NULL
+) {
+  d = x$data
+  by = f_cols(by, d)
+  if (is.null(fn) == is.null(data_fn))
+    stop("Give exactly one of 'fn' and 'data_fn'")
+  if (length(by) > 1) stop("'by' must be a single column")
+  if (any(vapply(x$ops, function(op) identical(op$type, 'summary'), NA)))
+    stop('lt_summary() can be called only once per table')
+  # defaults: the capitalized name of fn, else Subtotal (Total without `by`)
+  name = if (is.character(fn)) sub('^(.)', '\\U\\1', fn, perl = TRUE)
+  label = label %||% name %||% if (is.null(by)) 'Total' else 'Subtotal'
+  grand = if (!isFALSE(grand)) grand %||% if (is.null(by)) label else 'Total'
+  label_col = label_col %||% setdiff(names(d), by)[1]
+  if (!is.null(fn)) data_fn = col_summary_fn(d, fn, cols)
+  # one all-NA row of d's types, holding the summary values, label, and group g
+  row = function(part, lab, g = NA) {
+    r = d[NA_integer_, , drop = FALSE]
+    r[[label_col]] = lab
+    v = data_fn(part)
+    r[names(v)] = v  # fn's values win if they name label_col
+    if (!is.null(by)) r[[by]] = g
+    r
+  }
+  # addNA() keeps rows whose group is NA; empty parts (unused factor levels) go
+  parts = if (is.null(by)) list(d) else Filter(nrow, split(d, addNA(d[[by]])))
+  out = if (is.null(by)) d else do.call(rbind, lapply(parts, function(p) {
+    rbind(p, row(p, label, p[[by]][1]))
+  }))
+  # each block ends with its summary row
+  idx = if (!is.null(by)) cumsum(vapply(parts, nrow, 1L) + 1L)
+  if (!is.null(grand)) out = rbind(out, row(d, grand))
+  rownames(out) = NULL
+  x$data = out
+  # summary rows work best as subtotals: group by `by` unless already grouped
+  grouped = !is.null(x$row_group) ||
+    any(vapply(
+      x$ops, function(op) op$type %in% c('row_group', 'group_order'), NA
+    ))
+  if (!is.null(by) && !grouped) x = lt_group(x, by)
+  add_op(x, 'summary', by = by, rows = if (length(idx)) I(unname(idx)),
+    grand = if (!is.null(grand)) nrow(out))
+}
+
+# A function or its name -> function of a column, with na.rm = TRUE if it
+# accepts it
+column_fn = function(f) {
+  f = match.fun(f)
+  # generics such as mean() only list `...`, which passes na.rm on
+  narm = any(c('na.rm', '...') %in% names(formals(args(f))))
+  function(v) if (narm) f(v, na.rm = TRUE) else f(v)
+}
+
+# fn (one function, or a named list per column) -> data-level function of a part
+col_summary_fn = function(d, fn, cols = NULL) {
+  if (is.list(fn)) {
+    if (!is.null(cols)) stop("'cols' is only for a single 'fn'")
+  } else {
+    cols = f_cols(cols, d) %||% names(Filter(is.numeric, d))
+    fn = set_names(rep(list(fn), length(cols)), cols)
+  }
+  if (!all(names(fn) %in% names(d))) stop("'fn' names must be column names")
+  fns = lapply(fn, column_fn)
+  function(part) Map(function(f, nm) f(part[[nm]]), fns, names(fns))
 }
 
 #' Set column and table widths
@@ -507,11 +770,12 @@ lt_style = function(x, columns = NULL, rows = NULL, test = NULL, class = NULL,
 #' @return `x` with the widths recorded.
 #' @export
 #' @examples
-#' lt(head(mtcars)) |> lt_width(mpg = "100px", cyl = "50px")
-#' # set the whole-table width, optionally with column widths
-#' lt(head(mtcars)) |> lt_width("80%", mpg = "100px")
-#' # a single list(names, widths) of two parallel vectors
-#' lt(head(mtcars)) |> lt_width(list(c("mpg", "cyl"), c("100px", "50px")))
+#' d = trees[1:3, ]
+#' # an unnamed value sets the whole table's width; named ones set columns (any
+#' # CSS unit)
+#' lt(d) |> lt_width("60%", Girth = "40%", Height = "5em")
+#' # a list of two parallel vectors: names and widths
+#' lt(d) |> lt_width(list(c("Girth", "Height"), c("8em", "50px")))
 lt_width = function(x, ...) {
   args = name_value_args(...)
   nms = names(args)
@@ -535,7 +799,11 @@ lt_width = function(x, ...) {
 #' @return `x` with the column move recorded.
 #' @export
 #' @examples
-#' lt(head(mtcars)) |> lt_move(~ gear + carb, after = "mpg")
+#' tbl = lt(airquality[1:3, ])
+#' # after a column (by name or position)
+#' tbl |> lt_move(~ Month + Day, after = "Ozone")
+#' # to the front
+#' tbl |> lt_move(~ Temp, after = NULL)
 lt_move = function(x, columns, after = NULL) {
   columns = f_cols(columns, x$data)
   if (is.numeric(after)) after = names(x$data)[after]
@@ -554,7 +822,10 @@ lt_move = function(x, columns, after = NULL) {
 #' @return `x` with the hidden columns recorded.
 #' @export
 #' @examples
-#' lt(head(mtcars)) |> lt_hide(~ gear + carb)
+#' tbl = lt(esoph[1:3, ]) |> lt_hide(~ ncases + ncontrols)
+#' tbl
+#' # the hidden data still reaches the row detail
+#' tbl |> lt_interactive(detail = ~ ncases + ncontrols)
 lt_hide = function(x, columns) {
   columns = f_cols(columns, x$data)
   add_op(x, 'hide', columns = I(as.character(columns)))
@@ -688,15 +959,16 @@ plot_setup = function(x, into, src, shown, hide) {
 #'   term = c("A", "B", "C"), est = c(0.2, -0.1, 0.4),
 #'   lo = c(0.0, -0.3, 0.1), hi = c(0.4, 0.1, 0.7)
 #' )
-#' # a two-sided formula names the estimate (LHS) and the bounds (RHS)
-#' lt(d) |> lt_errorbar(est ~ lo + hi, ref = 0)
-#' # keep the bounds columns visible and add a labeled axis
-#' lt(d) |> lt_errorbar(est ~ lo + hi, hide = FALSE, axis = "Effect")
-#' # draw into a dedicated column, keeping every value column visible as text
+#' # estimate (LHS) and bounds (RHS) draw into the estimate column, with a
+#' # reference line, a captioned axis, a fixed scale, and a taller plot
+#' lt(d) |> lt_errorbar(
+#'   est ~ lo + hi, ref = 0, axis = "Effect", limits = c(-0.5, 1), height = 24
+#' )
+#' # a dedicated column, keeping the value columns visible as text
 #' lt(d) |> lt_errorbar(est ~ lo + hi, into = "forest", hide = FALSE)
-#' # auto-fit the plot to its column (grows/shrinks as the column is resized)
+#' # fit the plot to its column (resizes with it)
 #' lt(d) |> lt_errorbar(est ~ lo + hi, into = "forest", width = "100%")
-#' # several series stacked in each cell, colored with a footer legend
+#' # several series per cell, colored, with a legend
 #' d2 = data.frame(
 #'   term = c("A", "B"), e1 = c(0.2, 0.4), l1 = c(0, 0.2), u1 = c(0.4, 0.6),
 #'   e2 = c(-0.1, 0.1), l2 = c(-0.3, -0.1), u2 = c(0.1, 0.3)
@@ -704,6 +976,10 @@ plot_setup = function(x, into, src, shown, hide) {
 #' lt(d2) |> lt_errorbar(
 #'   e1 ~ l1 + u1, e2 ~ l2 + u2, ref = 0, color = TRUE,
 #'   labels = c("Drug A", "Drug B")
+#' )
+#' # explicit colors
+#' lt(d2) |> lt_errorbar(
+#'   e1 ~ l1 + u1, e2 ~ l2 + u2, color = c("#d7191c", "#2c7bb6")
 #' )
 lt_errorbar = function(
   x, ..., limits = NULL, ref = NULL, into = NULL, width = 160, height = NULL,
@@ -774,10 +1050,15 @@ lt_errorbar = function(
 #' d = data.frame(city = c("A", "B", "C"))
 #' d$temp = list(c(3, 5, 8, 6, 9), c(1, 2, 2, 4, 3), c(7, 6, 5, 6, 8))
 #' lt(d) |> lt_sparkline(~ temp)
-#' # several columns read across the row, as bars on a shared scale
-#' m = data.frame(name = c("X", "Y"), q1 = c(2, 5), q2 = c(4, 3),
-#'   q3 = c(6, 7), q4 = c(5, 2))
-#' lt(m) |> lt_sparkline(~ q1 + q2 + q3 + q4, type = "bar", limits = c(0, 8))
+#' # bars, a color, a shared vertical scale (so rows are comparable), and a size
+#' lt(d) |> lt_sparkline(
+#'   ~ temp, type = "bar", color = "#4caf50", limits = c(0, 10),
+#'   width = 200, height = 30
+#' )
+#' # several columns read across the row (later ones hidden, or kept visible)
+#' m = data.frame(name = c("X", "Y"), q1 = c(2, 5), q2 = c(4, 3), q3 = c(6, 7))
+#' lt(m) |> lt_sparkline(~ q1 + q2 + q3)
+#' lt(m) |> lt_sparkline(~ q1 + q2 + q3, hide = FALSE)
 lt_sparkline = function(
   x, columns, type = c('line', 'bar'), limits = NULL, color = NULL,
   width = 120, height = 20, hide = TRUE
@@ -823,16 +1104,18 @@ lt_sparkline = function(
 #' @export
 #' @examples
 #' d = data.frame(
-#'   group = c("A", "B", "C"), before = c(3, 5, 4), after = c(6, 7, 5)
+#'   group = c("A", "B", "C"), before = c(3, 5, 4), after = c(6, 7, 4.1)
 #' )
-#' # one dot per column, colored and keyed by a footer legend, with an axis
-#' lt(d) |> lt_dotplot(~ before + after, color = TRUE)
-#' # custom colors and labels
+#' # one dot per column, colored with a legend, a captioned axis, and separate
+#' # tracks so near-equal values (group C) do not overlap
+#' lt(d) |> lt_dotplot(~ before + after, color = TRUE, axis = "Score", stagger = TRUE)
+#' # custom colors and labels, a fixed scale with no axis, a custom size
 #' lt(d) |> lt_dotplot(
 #'   ~ before + after, color = c("#999", "#1a9641"),
-#'   labels = c("Baseline", "Follow-up")
+#'   labels = c("Baseline", "Follow-up"), limits = c(0, 10), axis = FALSE,
+#'   width = 200, height = 20
 #' )
-#' # draw into a dedicated column, keeping the value columns visible as text
+#' # a dedicated column, keeping the value columns visible as text
 #' lt(d) |> lt_dotplot(~ before + after, into = "plot", hide = FALSE)
 lt_dotplot = function(
   x, columns, limits = NULL, color = FALSE, labels = NULL, stagger = FALSE,
@@ -861,28 +1144,33 @@ lt_dotplot = function(
 #' Attach custom CSS
 #'
 #' Add user-supplied stylesheets or inline rules that render after the
-#' built-in CSS, so rules can override the defaults.
+#' built-in CSS, so rules can override the defaults. Inline rules are scoped to
+#' the table; stylesheets are page-wide, as usual.
 #'
 #' @inheritParams lt_align
 #' @param ... Unnamed arguments are stylesheet paths or URLs. A bare
 #'   filename (no directory component) that does not exist in the working
 #'   directory is resolved against the stylesheets shipped with lt, so
-#'   e.g. `lt_css(x, "lt-gt.css")` uses the bundled gt-like theme.
+#'   e.g. `lt_css(x, "lt-plot.css")` adds the stylesheet for inline plots.
 #'
-#'   Named arguments define inline CSS rules scoped to `.lt-table`. Names
-#'   are selectors (e.g., `.na`, `td.highlight`) and values are either a
+#'   Named arguments define inline CSS rules that apply to this table only (other
+#'   tables on the page are unaffected). Names
+#'   are selectors (e.g., `.high`, `td.highlight`) and values are either a
 #'   CSS string or a named list of properties:
-#'   `lt_css(x, .na = "background: #eee")` or
-#'   `lt_css(x, .na = list(background = "#eee"))`. The selectors and rules can
+#'   `lt_css(x, .high = "background: #eee")` or
+#'   `lt_css(x, .high = list(background = "#eee"))`. The selectors and rules can
 #'   also be given as a single `list(selectors, rules)` of two parallel vectors
 #'   (see [lt_label()]).
 #' @return `x` with the stylesheets recorded.
 #' @export
 #' @examples
-#' tbl = lt(head(mtcars))
-#' tbl |>
-#'   lt_style("mpg", test = "v => v > 20", class = "high") |>
-#'   lt_css(.high = list(background = "#cfc", fontWeight = "bold"))
+#' d = trees[1:4, ]
+#' # rules for this table only: a selector and a CSS string or list
+#' lt(d) |>
+#'   lt_style(~ Girth, test = "v => v > 8.5", class = "high") |>
+#'   lt_css(.high = list(background = "#cfc", fontWeight = "bold"), td = "color: #06c")
+#' # a stylesheet (here one shipped with lt)
+#' lt(d) |> lt_css("lt-plot.css")
 lt_css = function(x, ...) {
   args = name_value_args(...)
   nms = names(args)
@@ -922,7 +1210,8 @@ lt_css = function(x, ...) {
 #' @return `x` with the container attributes recorded.
 #' @export
 #' @examples
-#' lt(head(mtcars)) |> lt_wrap(class = "my-table", style = "width:400px")
+#' tbl = lt(women[1:3, ])
+#' tbl |> lt_wrap(style = "width: 300px;", class = "my-table")
 lt_wrap = function(x, ...) {
   attrs = name_value_args(...)
   if (length(attrs) == 0) return(x)

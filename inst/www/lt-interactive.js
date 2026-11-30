@@ -14,7 +14,8 @@
   // Bail if core is absent/old or plugin already loaded.
   if (!LT?.onMount || LT.plugins.interactive) return;
 
-  const MIN_COL = 24;  // px: min dragged column width
+  const Q = LT.plugins.query,  // plain-language queries (lt-query.js)
+        MIN_COL = 24;  // px: min dragged column width
   let coll;  // lazy locale-aware comparator
   // Numeric if first non-null value is a number (same rule as core lt.js).
   // Subscript digits (₁ ₂ …) for sort-order ordinals.
@@ -29,12 +30,41 @@
   };
 
   // --- Small DOM helpers ---
-  const { $, $$, on, off, numCol } = LT;
+  const { $, $$, on, off, numCol, dateFmt } = LT;
+  // Columns as sort/filter see them: date-time columns become their displayed
+  // text, as do R dates (already "YYYY-MM-DD"), so `x >= "2024-01-05"` works and
+  // text order is time order. Such arrays are flagged `date`; the raw
+  // `spec.data` is untouched. Cached per data object.
+  const textual = spec => {
+    const d = spec.data || {};
+    if (spec._txt?.d !== d) {
+      const t = { ...d };
+      for (const c in d) {
+        const f = dateFmt(d[c]);
+        if (f || spec.dates?.includes(c))
+          t[c] = Object.assign(d[c].map(v => v == null || !f ? v : f(v)), { date: true });
+      }
+      spec._txt = { d, t };
+    }
+    return spec._txt.t;
+  };
+  // Column values without lt_summary() rows, so profiles and filter widgets
+  // describe the data, not the totals
+  const bodyCol = (spec, col) => {
+    const s = spec._sum, skip = new Set(s ? [...s.rows, s.grand] : []);
+    return skip.size ? Object.assign(col.filter((_, i) => !skip.has(i + 1)), { date: col.date }) : col;
+  };
   // A row's data cells in column order: children minus leading rowspan group
   // cells (`lt-row-group`), which aren't in `spec._cols` and are missing on a
   // run's later rows. Class-based, not positional, so index code stays correct.
   const dataCells = tr =>
     [...tr.children].filter(c => !c.classList.contains("lt-row-group"));
+  // A header cell's label nodes: those before the <br> that starts the type tag
+  // and filter line (if any)
+  const labelNodes = th => {
+    const n = [...th.childNodes], i = n.findIndex(e => e.nodeName === "BR");
+    return i < 0 ? n : n.slice(0, i);
+  };
   // Create <tag> with `props`: dashed key = attribute, else DOM property.
   // Appends to `parent` if given; returns the element.
   function elem(doc, tag, props = {}, parent) {
@@ -71,8 +101,9 @@
       try { fn = new Function("x", `return (${v});`); } catch (e) {}
       if (fn) {
         const neg = /^\s*!|!=/.test(v), test = raw => {
-          if (raw == null) return neg;
           try {
+            // missing value is `undefined`: `x == null` matches it, `x > 5` doesn't
+            if (raw == null) return neg || !!fn(undefined);
             const num = Number(raw);
             return !!fn(String(raw)) || (raw !== "" && isFinite(num) && !!fn(num));
           } catch (e) { return false; }
@@ -92,19 +123,37 @@
   // `spec._viewRows`. `disp[col][i]` = displayed text (what substring search
   // matches). `state`: `filters[col]` terms, `term` search, `predicates` by id
   // (see el._lt.filter), `sort` = ordered `{col, dir}` keys.
-  function computeView(spec, disp, state) {
-    const cols = spec._cols || [], data = spec.data || {},
-          nRow = (data[cols[0]] || []).length,
+  // Kept rows in view order. Summary rows (lt_summary()) are not sorted or
+  // filtered: computeView attaches group summaries afterwards.
+  function keptRows(spec, disp, state) {
+    const cols = spec._cols || [], data = spec.data || {}, vals = textual(spec),
+          sum = spec._sum, sumRows = new Set(sum?.rows || []),
+          body = rows => rows.filter(r => !sumRows.has(r)),
+          nRow = (data[cols[0]] || []).length - (sum?.grand ? 1 : 0),
           cell = (c, r) => ({
-            raw: data[c]?.[r - 1] ?? null, disp: disp[c]?.[r - 1] ?? ""
+            raw: vals[c]?.[r - 1] ?? null, disp: disp[c]?.[r - 1] ?? ""
           });
 
     // Per-row keep test, ANDed; cheap single-cell filters first.
     const tests = [];
+    // A query tree (see lt-query.js) -> row test. Leaves run `matcher` on the
+    // leaf's column, or on every column (any cell may match) if it has none.
+    const compile = n => {
+      if (n.op) {
+        const fs = n.items.map(compile);
+        return n.op === "and" ? r => fs.every(f => f(r)) : r => fs.some(f => f(r));
+      }
+      const pred = matcher(n.term);
+      return !pred ? () => true : n.col != null ? r => pred([cell(n.col, r)]) :
+        r => pred(cols.map(c => cell(c, r)));
+    };
+    // `filters`: a term (widgets) or a tree (column boxes) per column; `where`:
+    // the search box's tree
     for (const c in state.filters || {}) {
-      const pred = matcher(state.filters[c]);
-      if (pred) tests.push(r => pred([cell(c, r)]));
+      const f = state.filters[c];
+      tests.push(compile(typeof f === "string" ? { col: c, term: f } : f));
     }
+    if (state.where) tests.push(compile(state.where));
     const sPred = matcher(state.term);
     if (sPred) tests.push(r => sPred(cols.map(c => cell(c, r))));
     // External predicates (el._lt.filter) run last, on the row's raw values by
@@ -122,7 +171,7 @@
     // direction. Null if nothing to sort.
     const makeCmp = sortKeys => {
       const keys = sortKeys.map(k => {
-        const col = data[k.col];
+        const col = vals[k.col];
         return col && { col, num: numCol(col), dir: k.dir === "desc" ? -1 : 1 };
       }).filter(Boolean);
       return keys.length ? (a, b) => {
@@ -142,6 +191,7 @@
     // stays in context); sort reorders siblings, subtrees move with their parent.
     const indent = spec._indent;
     const reduce = (rows, cmp) => {
+      rows = body(rows);
       if (!indent) {
         const out = rows.filter(keep);
         return cmp ? out.sort(cmp) : out;
@@ -167,7 +217,7 @@
       return flat;
     };
 
-    const all = () => Array.from({ length: nRow }, (_, i) => i + 1);
+    const all = () => body(Array.from({ length: nRow }, (_, i) => i + 1));
 
     // Rowspan groups nest (outermost first), so data sorting may only reorder
     // within the innermost group, or a spanning cell would split. Partition by
@@ -182,7 +232,7 @@
       const leafCmp = makeCmp(leaf);
       const partition = (rows, depth) => {
         if (depth === gcols.length) return reduce(rows, leafCmp);
-        const col = data[gcols[depth]], blocks = new Map();
+        const col = vals[gcols[depth]], blocks = new Map();
         for (const r of rows) {
           const v = col[r - 1], key = v == null ? "\0" : String(v);
           (blocks.get(key) || blocks.set(key, { v, rows: [] }).get(key)).rows.push(r);
@@ -212,6 +262,21 @@
     const rest = [];
     for (let r = 1; r <= nRow; r++) if (!grouped.has(r)) rest.push(r);
     return [...out, ...reduce(rest, cmp)];
+  }
+
+  // Kept rows plus each group's summary row, placed after the group's last
+  // surviving member. A group with no surviving rows drops its summary.
+  function computeView(spec, disp, state) {
+    const view = keptRows(spec, disp, state), sum = spec._sum;
+    if (!sum?.rows.length) return view;
+    const key = r => String(spec.data[sum.by][r - 1]),
+          summaryOf = new Map(sum.rows.map(s => [key(s), s])),
+          last = new Map();
+    view.forEach((r, i) => last.set(key(r), i));
+    return view.flatMap((r, i) => {
+      const k = key(r);
+      return last.get(k) === i && summaryOf.has(k) ? [r, summaryOf.get(k)] : [r];
+    });
   }
 
   // Rows of `view` on the current page. Clamps `state.page` in place (row count
@@ -244,7 +309,13 @@
 
   function enhance(el, spec) {
     const opts = spec.interactive, cols = spec._cols || [],
-          data = spec.data || {}, nRow = (data[cols[0]] || []).length,
+          data = spec.data || {},
+          // server mode (lt-server.js): rows live on a server (`data_url`), and
+          // `spec.data` holds just the current page, `data_n` is the row count
+          srv = opts.data_url && LT.plugins.server?.(opts, spec),
+          nRow = srv ? opts.data_n || 0 : (data[cols[0]] || []).length - (spec._sum?.grand ? 1 : 0),
+          // per-column summaries for profiles and filter widgets
+          sums = {}, sum = srv ? srv.sum : c => sums[c] ||= summary(bodyCol(spec, textual(spec)[c] || []), true),
           groups = spec._groups,
           // row -> group (to re-emit headers), and body render order (groups,
           // then ungrouped rows) so out-of-order manual groups map display text
@@ -281,9 +352,24 @@
           hrow = [...$$(el, "thead tr")].pop(),
           // array `sort` = initial sort (see parseKey); `true` just enables it
           state = {
-            filters: {}, predicates: {}, page: 0, pageSize: 0,
+            filters: {}, predicates: {}, paints: [], page: 0, pageSize: 0,
             sort: Array.isArray(opts.sort) ? opts.sort.map(parseKey) : []
           };
+    // Server mode: fetch the page for the current state, then show it (details
+    // are keyed by page-local row, so they close)
+    const load = () => {
+      const wrap = el.closest(".lt-wrap");
+      wrap?.classList.add("lti-busy");
+      return srv.load(state).then(r => {
+        if (!r) return;
+        wrap?.classList.remove("lti-busy");
+        spec.data = r.data;
+        state.page = r.page;
+        state.paints.forEach(f => f(null, state.prof = r.prof));
+        el._lt.clearDetail?.();
+        show(Array.from({ length: Object.values(r.data)[0]?.length ?? 0 }, (_, i) => i + 1), r.n);
+      }, e => { wrap?.classList.remove("lti-busy"); console.error(e); });
+    };
     let view,          // filtered + sorted indices, cached across page turns
         sync = () => {};  // pager readout, replaced by addPaginate()
     // Hooks run on each new <tbody> to restore state a swap drops: expand carets
@@ -293,22 +379,26 @@
 
     // `stale`: view changed (term/sort), not just page; recompute, go to page 1.
     const refresh = (stale = true) => {
-      if (stale) { view = computeView(spec, disp, state); state.page = 0; }
-      const rows = pageSlice(view, state),
-            // _viewRows = page rows with group headers; postSwap gets the same
-            // list, one entry per <tbody> row
-            vr = withGroups(rows),
-            tmp = elem(el.ownerDocument, "template", {
-              innerHTML: LT.buildHtml({ ...spec, _viewRows: vr })
-            });
+      if (srv) { if (stale) state.page = 0; return load(); }
+      if (stale) {
+        view = state.view = computeView(spec, disp, state); state.page = 0;
+        state.paints.forEach(f => f(view, state.prof));
+      }
+      show(pageSlice(view, state), view.length);
+    };
+    // Render `rows` (indices into `spec.data`), `total` rows in the view
+    const show = (rows, total) => {
+      const vr = withGroups(rows),  // page rows with group headers
+            s2 = { ...spec, _viewRows: vr },
+            tmp = elem(el.ownerDocument, "template", { innerHTML: LT.buildHtml(s2) });
+      if (srv) spec._display = s2._display;
       const body = $(tmp.content, "tbody");
       if (!rows.length)  // no match: neutral symbol across all columns
         body.innerHTML = `<tr class="lti-empty"><td colspan="${nAll}">—</td></tr>`;
       else postSwap.forEach(f => f(body, vr));
       $(el, "tbody").replaceWith(body);
-      sync(view.length);
+      sync(total);
     };
-
     // refresh() rebuilds the body synchronously (freezes large tables). uiRefresh()
     // shows a busy state (see busyRender). Paging stays direct (cheap); view
     // recomputes and detail toggles go through the busy wrapper.
@@ -329,7 +419,7 @@
     // replacing it, or removing with null `fn`, then re-renders. `spec`/`state`
     // are read-only exposure. `bar` and `resetDetail` are added below.
     el._lt = {
-      spec, state,
+      spec, state, server: srv,
       // Re-render body. `stale` (default) recomputes view, page 1; `false` keeps
       // view and page (e.g. plot refit)
       refresh: (stale = true) => uiRefresh(stale),
@@ -343,12 +433,12 @@
     };
 
     // `filter` is normalized (R side) to { default?, cols? }: `default` covers
-    // unnamed visible columns; `cols` maps column -> spec (`true` = plain box, else
-    // typed). A typed filter on a hidden column has no header, so it becomes a
+    // unnamed visible columns; `cols` maps column -> spec (`true` = plain box, `false` =
+    // none, else typed). A typed filter on a hidden column has no header, so it becomes a
     // head-bar chip; the rest go under their headers.
     const flt = opts.filter,
           barCols = flt?.cols ?
-            Object.keys(flt.cols).filter(c => flt.cols[c] !== true && !cols.includes(c)) : [];
+            Object.keys(flt.cols).filter(c => flt.cols[c]?.type && flt.cols[c].type !== "auto" && !cols.includes(c)) : [];
     // Table-wide controls share one head row: search (absorbs free space), chips,
     // then icons (column menu, download)
     const headBar = (opts.search !== false || opts.hide || barCols.length || opts.download) ?
@@ -356,27 +446,32 @@
         fullRow(el.tHead || el.createTHead(), "lti-head", nAll, 0)) : null;
     // Data-column header labels, read before sort/resize decorate cells, so the
     // column menu shows displayed labels, not raw names
-    const labels = dataCells(hrow).map(th => th.textContent);
-    // Sort before the filter row exists (sees header row only); `allCols` binds
-    // group headers too
+    const labels = dataCells(hrow).map(th => labelNodes(th).map(n => n.textContent).join("")),
+          // plain-language queries name a column by its label (may hold spaces) or
+          // its name
+          labelOf = c => labels[cols.indexOf(c)] || c,
+          names = Object.fromEntries(cols.flatMap(c => c == null ? [] : [[c, c], [labelOf(c), c]]));
+    // Sort before filters join the header cells; `allCols` binds group headers
+    // too
     if (opts.sort !== false) addSort(hrow, allCols, state, requestRefresh);
-    // Under-header filter row: needed if a default applies or a named column is visible
-    if (flt && (flt.default || (flt.cols && Object.keys(flt.cols).some(c => cols.includes(c)))))
-      addFilter(hrow, cols, flt, spec.data, state, requestRefresh, nGroup);
+    if (opts.profile === "header") addProfile(hrow, cols, sum, state);
+    // Header filters: needed if a default applies or a named column is visible
+    if (flt && (flt.default || (flt.cols && Object.keys(flt.cols).some(c => flt.cols[c] && cols.includes(c)))))
+      addFilter(hrow, cols, flt, sum, state, requestRefresh, opts.profile === "filter");
     const layout = opts.resize ? fixedLayout(el, hrow, cols.length, nGroup) : null;
     if (opts.resize) addResize(el, layout);
     // DOM order = visual order. Chips group is always created with a bar so callers
     // can add chips via el._lt.chips (empty collapses, CSS :empty); the column menu
     // stays in the icons group, even as a labeled chip, so filter chips stay together.
-    if (opts.search !== false) addSearch(headBar, el, state, requestRefresh);
+    if (opts.search !== false) addSearch(headBar, el, state, requestRefresh, names, labelOf, () => queryExamples(textual(spec), cols, labelOf));
     const chips = headBar ?
       elem(el.ownerDocument, "div", { className: "lti-chips" }, headBar) : null;
-    if (barCols.length) addControlFilters(chips, barCols, flt.cols, spec.data, state, requestRefresh);
+    if (barCols.length) addControlFilters(chips, barCols, flt.cols, sum, state, requestRefresh, opts.profile === "filter");
     const icons = (opts.hide || opts.download) ?
       elem(el.ownerDocument, "div", { className: "lti-icons" }, headBar) : null;
     if (opts.hide)
       addColumnToggle(icons, el, hrow, cols, labels, opts.hide, layout, postSwap);
-    if (opts.download) addDownload(icons, el, spec, cols, labels, opts.download);
+    if (opts.download) addDownload(icons, el, spec, opts.download);
     // Control bar (`.lti-bar`; null if no table-wide controls) for callers to add
     // widgets to; `chips` is its chip group (null only without a bar), home for
     // caller chips
@@ -390,6 +485,7 @@
       // Bust detail cache and re-render open details (one row or all), for
       // widgets that change the detail callback's output
       el._lt.resetDetail = detail.reset;
+      el._lt.clearDetail = detail.clear;
     }
     // controls built; allow the coalesced final render
     building = false;
@@ -407,11 +503,14 @@
 
   // `type="search"` gives the browser's affordance and clear button, so no icon
   // or translatable placeholder; label is for screen readers.
-  function searchInput(doc, label) {
+  function searchInput(doc, label, title = "") {
     return elem(doc, "input", {
-      type: "search", className: "lti-search", "aria-label": label
+      type: "search", className: "lti-search", "aria-label": label, title
     });
   }
+
+  // Tooltip of a column's filter box: `x` in an expression is that column's value
+  const COL_TIP = "Type a condition, or an expression where x stands for each value in this column, e.g. x > 5 && x < 9";
 
   // Full-width table row for a table-wide control. Inside the table keeps it as
   // wide as the table and inside the `.lt-wrap` scroll box. Returns its cell.
@@ -457,47 +556,152 @@
   // recompute is far heavier than a slider nudge.
   function onType(input, apply) {
     const go = debounce(() => apply(input.value), 1000);
-    input.oninput = go;
+    // picking a datalist example (not typing) applies at once
+    input.oninput = e => e.inputType && e.inputType !== "insertReplacementText" ? go() : go.now();
     input.onchange = go.now;
   }
 
-  // Table-wide search box in the shared head cell.
-  function addSearch(cell, el, state, refresh) {
-    const input = cell.appendChild(searchInput(el.ownerDocument, "Search"));
-    onType(input, v => { state.term = v; refresh(); });
+  // Random example queries, built from real columns and values so each one works
+  // as written, in both plain-language and operator forms (`>`, `==`, `&&`). `prefix`
+  // is the column name for the table-wide box, "" for a column's own box.
+  const qv = v => /[\s,;:"]/.test(v) ? `"${v}"` : String(v),
+        rnd = a => a[Math.floor(Math.random() * a.length)],
+        hasData = v => v?.some(x => x != null && x !== ""),
+        // quantile of numeric `v` at fraction f, rounded for display
+        quantOf = v => {
+          const s = v.filter(x => x != null).sort((x, y) => x - y);
+          return f => +s[Math.floor((s.length - 1) * f)].toPrecision(3);
+        },
+        sample = gen => {
+          const out = new Set();
+          for (let i = 0; i < 30 && out.size < 6; i++) out.add(gen(i));
+          return [...out];
+        },
+        colExample = (v, prefix) => {
+          if (numCol(v)) {
+            const at = quantOf(v);
+            return rnd([`${prefix}over ${at(.5)}`, `${prefix}under ${at(.5)}`, `${prefix}at least ${at(.75)}`, `${prefix}between ${at(.25)} and ${at(.75)}`, `${prefix}> ${at(.5)}`, `${prefix}<= ${at(.25)}`, `${prefix}!= ${at(.5)}`]);
+          }
+          const u = [...new Set(v.filter(Boolean))], a = qv(rnd(u)), b = qv(rnd(u));
+          return rnd([`${prefix}is ${a}`, `${prefix}is not ${a}`, `${prefix}contains ${a}`, `${prefix}does not contain ${a}`, `${prefix}is ${a} or ${prefix}is ${b}`, `${prefix}== ${a}`, `${prefix}!= ${a}`]);
+        },
+        // table-wide: alternate numeric, text, and both; the first two are one of each
+        queryExamples = (vals, cols, labelOf) => {
+          const filled = cols.filter(c => hasData(vals[c])),
+                ncs = filled.filter(c => numCol(vals[c])), tcs = filled.filter(c => !numCol(vals[c])),
+                one = cs => { const c = rnd(cs); return colExample(vals[c], `"${labelOf(c)}" `); },
+                gens = [ncs.length && (() => one(ncs)), tcs.length && (() => one(tcs)),
+                        ncs.length && tcs.length && (() => `${one(ncs)}${rnd([", ", " and "])}${one(tcs)}`)].filter(Boolean);
+          return gens.length ? sample(i => gens[i % gens.length]()) : [];
+        },
+        // JS expression on `x`, which a column box keeps as written
+        exprExample = v => {
+          if (numCol(v)) {
+            const at = quantOf(v);
+            return rnd([`x > ${at(.25)} && x < ${at(.75)}`, `x < ${at(.25)} || x > ${at(.75)}`]);
+          }
+          const u = [...new Set(v.filter(Boolean))], a = JSON.stringify(rnd(u)), b = JSON.stringify(rnd(u));
+          return rnd([`x == ${a} || x == ${b}`, `x != ${a} && x != ${b}`]);
+        },
+        // every third example is an expression, the rest plain or operator conditions
+        columnExamples = v => hasData(v) ? sample(i => i % 3 === 2 ? exprExample(v) : colExample(v, "")) : [];
+
+  // Show `gen()` examples as a <datalist> on `input`, redrawn on each focus. The
+  // list goes after `after` (the box's note) so it stays out of a bar's children.
+  // The id is made at run time, so it never lands in static output.
+  let tipId = 0;
+  function addTips(input, gen, after = input) {
+    const doc = input.ownerDocument, list = elem(doc, "datalist", { id: `lti-tips-${++tipId}` });
+    input.setAttribute("list", list.id);
+    after.after(list);
+    const refill = () => {
+      const ex = gen();
+      list.replaceChildren(...ex.map(value => elem(doc, "option", { value })));
+      return ex;
+    };
+    const [first] = refill();
+    if (first) input.placeholder = `e.g. ${first}`;
+    input.addEventListener("focus", refill);
   }
 
-  // CSV-escape: quote (doubling quotes) only if comma, quote, or newline.
-  function csvField(v) {
-    const s = v == null ? "" : String(v);
-    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  // Table-wide search box in the shared head cell. The text stays as typed; a
+  // line under the bar shows how it was read; random example queries drop down
+  // from the box.
+  function addSearch(cell, el, state, refresh, names, labelOf, examples) {
+    const doc = el.ownerDocument, input = cell.appendChild(searchInput(doc, "Search")),
+          note = elem(doc, "div", { className: "lti-nl" });
+    cell.after(note);
+    addTips(input, examples, note);
+    onType(input, v => {
+      const t = Q.parse(v, names);
+      state.where = t;
+      note.textContent = Q.parsed(t) ? Q.text(t, labelOf) : "";
+      refresh();
+    });
   }
 
-  // Button downloading the current view (all pages, `el._lt.view()`) as CSV.
-  // `opt` = file name or `{file?, mode?}`; `mode: "raw"` exports `spec.data`
-  // instead of displayed text (`spec._display`). Skips group columns (null in
-  // `cols`). Uses Blob + <a>, no library.
-  function addDownload(cell, el, spec, cols, labels, opt) {
-    const doc = el.ownerDocument,
+  // Download button for the current view (all pages, `el._lt.view()`) in the
+  // formats of lt-export.js: a menu of them, or a direct download if only one.
+  // `opt` = file name or `{file?, mode?, formats?}`; `mode: "raw"` exports
+  // `spec.data` instead of displayed text. The file name is a stem: a format
+  // extension is replaced by the chosen format's. Uses Blob + <a>, no library.
+  function addDownload(cell, el, spec, opt) {
+    const doc = el.ownerDocument, X = LT.plugins.export,
           o = typeof opt === "object" ? opt : { file: opt },
-          raw = o.mode === "raw",
-          file = (typeof o.file === "string" && o.file ? o.file : "table")
-            .replace(/(\.csv)?$/i, ".csv"),
-          keep = cols.map((c, i) => i).filter(i => cols[i] != null),
+          fmts = o.formats ? [].concat(o.formats) : Object.keys(X.formats),
+          stem = (typeof o.file === "string" && o.file ? o.file : "lt-table")
+            .replace(new RegExp(`\\.(${Object.keys(X.formats).join("|")})$`, "i"), ""),
+          one = fmts.length === 1, name = X.formats[fmts[0]].label,
+          wrap = elem(doc, "span", { className: "lti-dl" }, cell),
           btn = elem(doc, "button", {
-            type: "button", className: "lti-download", title: "Download CSV",
-            "aria-label": "Download table as CSV"
-          }, cell);
-    btn.onclick = () => {
-      const src = (raw ? spec.data : spec._display) || {},
-            lines = [keep.map(i => csvField(labels[i] ?? cols[i])).join(",")];
-      for (const r of el._lt.view())
-        lines.push(keep.map(i => csvField((src[cols[i]] || [])[r - 1])).join(","));
-      const url = URL.createObjectURL(
-        new Blob([lines.join("\n")], { type: "text/csv" }));
-      elem(doc, "a", { href: url, download: file }).click();
+            type: "button", className: "lti-download",
+            title: one ? `Download ${name}` : "Download",
+            "aria-label": one ? `Download table as ${name}` : "Download table"
+          }, wrap);
+    const save = async fmt => {
+      // server mode: fetch every row of the view first
+      const all = await el._lt.server?.load(el._lt.state, true), s = all ? { ...spec, data: all.data } : spec;
+      if (all) LT.buildHtml(s);
+      const rows = all ? Array.from({ length: all.rows }, (_, i) => i + 1) : el._lt.view(),
+            url = URL.createObjectURL(new Blob(
+              [X.text(fmt, s, rows, o.mode === "raw" ? textual(s) : undefined)],
+              { type: X.formats[fmt].mime }));
+      elem(doc, "a", { href: url, download: `${stem}.${fmt}` }).click();
       URL.revokeObjectURL(url);
     };
+    if (one) return btn.onclick = () => save(fmts[0]);
+    const menu = elem(doc, "div", { className: "lti-menu", hidden: true, role: "menu" }, wrap),
+          close = dropdown(doc, wrap, btn, menu);
+    for (const f of fmts) {
+      const item = elem(doc, "label", { textContent: X.formats[f].label, role: "menuitem", tabIndex: 0 }, menu);
+      item.onclick = () => { close(); save(f); };
+      item.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); item.click(); } };
+    }
+  }
+
+  // Open/close the popup `menu` from `btn`; it closes on an outside click or
+  // Escape. Returns the closer.
+  const placePopup = (doc, anchor, panel) => {
+    panel.style.left = panel.style.right = "";  // CSS default (left:0)
+    const vw = (doc.defaultView || window).innerWidth,
+          box = anchor.closest(".lt-wrap"),
+          limit = Math.min(vw, box ? box.getBoundingClientRect().right : vw);
+    if (panel.getBoundingClientRect().right > limit - 4) {
+      panel.style.left = "auto"; panel.style.right = "0";
+    }
+  };
+  function dropdown(doc, wrap, btn, menu) {
+    const open = on => {
+      menu.hidden = !on;
+      btn.setAttribute("aria-expanded", String(on));
+      if (on) placePopup(doc, wrap, menu);
+    };
+    open(false);
+    btn.onclick = e => { e.stopPropagation(); open(menu.hidden); };
+    btn.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); btn.click(); } };
+    on(doc, "click", e => { if (!wrap.contains(e.target)) open(false); });
+    on(doc, "keydown", e => { if (e.key === "Escape") open(false); });
+    return () => open(false);
   }
 
   // Cycle a column asc -> desc -> unsorted in `state.sort`. Plain click sorts by
@@ -537,44 +741,143 @@
       if (col == null) return;
       th.classList.add("lti-sortable");
       // label only, so the resize grip (outside it) doesn't sort
-      const lab = elem(doc, "span", { className: "lti-label" }, th);
-      while (th.firstChild !== lab) lab.append(th.firstChild);
-      marks[col] = { th, ind: elem(doc, "span", { className: "lti-sort" }, lab) };
-      lab.onclick = e => { cycle(state, col, e.shiftKey); paint(); refresh(); };
+      const nodes = labelNodes(th), lab = elem(doc, "span", { className: "lti-label" }),
+            ind = elem(doc, "span", { className: "lti-sort" });
+      th.prepend(lab, ind);
+      lab.append(...nodes);
+      marks[col] = { th, ind };
+      lab.onclick = ind.onclick = e => { cycle(state, col, e.shiftKey); paint(); refresh(); };
     });
     paint();  // reflect initial sort
   }
 
-  // Per-column filter row below headers, in <thead> so the <tbody> swap keeps it
-  // and typed input. `flt` = normalized { default?, cols? }: named spec else
-  // default. `true` = plain box; typed = funnel + popover (see typedFilter).
-  function addFilter(hrow, cols, flt, data, state, refresh, nGroup = 0) {
-    const doc = hrow.ownerDocument,
-          row = elem(doc, "tr", { className: "lti-filters" }),
+  // Per-column filters, in the header cells (on a line of their own, after the
+  // label and type tag) so the <tbody> swap keeps them and typed input. `flt` =
+  // normalized { default?, cols? }: named spec else default. `true` = plain box;
+  // typed = funnel + popover (see typedFilter).
+  function addFilter(hrow, cols, flt, sum, state, refresh, prof) {
+    const doc = hrow.ownerDocument, hCells = dataCells(hrow),
           def = flt.default, explicit = flt.cols || {};
-    // group columns get no filter but need cells so boxes line up under headers
-    for (let i = 0; i < nGroup; i++) elem(doc, "td", {}, row);
-    // copy header alignment onto filter cells so funnels sit under header text
-    const hCells = dataCells(hrow);
     cols.forEach((c, ci) => {
-      const al = ["al-r", "al-c"].find(k => hCells[ci]?.classList.contains(k)),
-            cell = elem(doc, "td", al ? { className: al } : {}, row),
-            spec = c in explicit ? explicit[c] : def;
-      if (!spec || !filterable(data, c)) return;   // no filter on this column
+      const cell = hCells[ci], own = c in explicit,
+            spec = autoSpec(own ? explicit[c] : def, sum(c));
+      // `false` only shows (inert) when set on this column, not as a default
+      if (spec == null || spec === false && !own || !filterable(sum(c))) return;
+      elem(doc, "br", {}, cell);
+      if (spec === false)                          // col = FALSE: disabled funnel
+        return elem(doc, "button", {
+          type: "button", className: "lti-funnel lti-off", disabled: true
+        }, elem(doc, "span", { className: "lti-pop" }, cell));
       if (spec === true) {                         // a plain search box
-        const input = cell.appendChild(searchInput(doc, `Filter ${c}`));
-        onType(input, v => { v ? (state.filters[c] = v) : delete state.filters[c]; refresh(); });
-      } else                                       // a typed funnel under the header
-        cell.append(typedFilter(doc, c, spec, data, state, refresh, null));
+        const input = cell.appendChild(searchInput(doc, `Filter ${c}`, COL_TIP)),
+              note = elem(doc, "div", { className: "lti-nl" });
+        input.after(note);
+        addTips(input, () => columnExamples(sum(c).vals), note);
+        onType(input, v => {
+          const t = Q.parse(v, {}, c);
+          t ? (state.filters[c] = t) : delete state.filters[c];
+          note.textContent = Q.parsed(t) ? Q.text(t, () => null) : "";
+          refresh();
+        });
+      } else                                       // a typed funnel under the label
+        cell.append(typedFilter(doc, c, spec, sum, state, refresh, null, prof));
     });
-    hrow.after(row);
   }
 
-  // Filterable only with a non-blank value; plot-only `into` columns have no data.
-  const filterable = (data, col) => {
-    const a = data && data[col];
-    return Array.isArray(a) && a.some(v => v != null && v !== "");
+  // Column summary: what profiles and filter widgets need to know about a
+  // column, so they work from a sketch of the data (a server supplies one per
+  // column instead of the values). `len` rows, `na` missing, `kind`
+  // (num/date/str/mix), `some` (a non-blank value), `m` distinct values, `lo`,
+  // `hi`, `mean`, `int` (all whole numbers; dates: `lo`/`hi` are text), `vals`
+  // (sorted distinct values). With `prof`: `bins` (bar counts; empty for no
+  // bars), `top` (up to 5 [value, count], text bars only), and, for local data,
+  // `bar` (bar of each row) with `count(rows)`. Histogram: up to K equal-width
+  // bins for numbers/dates, one bar per category (most frequent first) for text,
+  // none for text where over half the values are distinct.
+  const K = 10;
+  function summary(col, prof) {
+    const vals = col.filter(v => v != null), m = new Map(), S = {
+      len: col.length, na: col.length - vals.length, some: vals.some(v => v !== ""),
+      kind: col.date ? "date" : vals.every(v => typeof v === "number") ? "num" :
+        vals.every(v => typeof v === "string") ? "str" : "mix"
+    };
+    for (const v of vals) m.set(v, (m.get(v) || 0) + 1);
+    S.m = m.size;
+    const ns = vals.map(Number).filter(Number.isFinite), sum = ns.reduce((a, b) => a + b, 0);
+    S.int = ns.every(Number.isInteger);
+    if (ns.length) {
+      S.lo = ns.reduce((a, b) => Math.min(a, b)); S.hi = ns.reduce((a, b) => Math.max(a, b));
+      S.mean = sum / ns.length;
+    }
+    let sorted;
+    Object.defineProperty(S, "vals", { get: () => sorted ||= [...m.keys()].sort((a, b) =>
+      typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b))) });
+    if (col.date) { S.lo = S.vals[0]; S.hi = S.vals.at(-1); delete S.mean; }
+    if (!prof) return S;
+    const num = v => col.date ? Date.parse(v.replace(" ", "T")) : v, nums = vals.map(num),
+          isNum = vals.length && nums.every(Number.isFinite);
+    let n = 0, bin = () => -1;  // n bars; bin: value -> bar index (-1 for none)
+    if (isNum) {
+      const lo = nums.reduce((a, b) => Math.min(a, b)), hi = nums.reduce((a, b) => Math.max(a, b));
+      n = Math.min(K, m.size);  // never more bins than distinct values
+      bin = v => Math.min(n - 1, Math.floor((num(v) - lo) / (hi - lo || 1) * n));
+    } else if (vals.length && m.size <= vals.length / 2) {
+      const all = [...m].sort((a, b) => b[1] - a[1]), slot = new Map(all.map((e, i) => [e[0], i]));
+      S.top = all.slice(0, 5); n = all.length; bin = v => slot.get(v) ?? -1;
+    }
+    S.bar = n ? col.map(v => v == null ? -1 : bin(v)) : [];
+    S.count = rows => { const c = Array(n).fill(0); for (const r of rows) S.bar[r - 1] >= 0 && c[S.bar[r - 1]]++; return c; };
+    S.bins = S.count(col.map((_, i) => i + 1));
+    return S;
+  }
+
+  // Column profile: a mini bar chart of `summary` `S`, with the stats as its
+  // tooltip. Bars count all rows lightly, and the rows in the current view
+  // darkly (`state.paints` repaint it when the view changes, given the view and
+  // per-column bar counts from a server).
+  function profile(doc, S, state, name) {
+    const sig = (x, d) => +x.toPrecision(d), full = S.bins, max = Math.max(...full),
+          p = elem(doc, "span", { className: "lti-prof" }),
+          tip = !full.length ? [] : S.top ? [
+            S.m > 5 && `${S.m + (S.na > 0)} distinct`,
+            (S.m > 5 ? "top " : "") + S.top.map(([v, k]) => `${v} (${k})`).join(", "),
+            S.na && `${S.na} NA`
+          ] : S.kind === "date" ? [`min ${S.lo}`, `max ${S.hi}`, S.na && `${Math.round(100 * S.na / S.len)}% NA`]
+            : [`min ${sig(S.lo, 6)}`, `max ${sig(S.hi, 6)}`, `mean ${sig(S.mean, 4)}`,
+              S.na && `${Math.round(100 * S.na / S.len)}% NA`],
+          // empty bars of the light layer: a dashed baseline segment, so no gaps
+          rects = (c, cls) => c.map((k, i) => k || cls ? `<rect${cls} x="${i}" y="${1 - k / max}" width=".9" height="${k / max}"/>` :
+            `<line x1="${i}" x2="${i + .9}" y1="1" y2="1"/>`).join(""),
+          paint = (view, counts) => {
+            const c = counts?.[name] || (view?.length < S.len && S.count?.(view));
+            p.innerHTML = `<svg viewBox="0 0 ${full.length || 1} 1" preserveAspectRatio="none">${rects(full, "")}${c ? rects(c, ' class="s"') : ""}</svg>`;
+          };
+    p.title = tip.filter(Boolean).join("; ");
+    state.paints.push(paint);
+    paint(state.view, state.prof);
+    return p;
+  }
+
+  // Profile in the header cell, after the type tag (`profile: "header"`)
+  function addProfile(hrow, cols, sum, state) {
+    const hCells = dataCells(hrow);
+    cols.forEach((c, ci) => {
+      hCells[ci].append(elem(hrow.ownerDocument, "br"), profile(hrow.ownerDocument, sum(c), state, c));
+    });
+  }
+
+  // `"auto"` filter: pick the widget from the column's data. Numbers get a range
+  // slider (text if constant), so do dates; strings with few distinct values a
+  // checklist; anything else a text funnel (no widget, just the search box).
+  const autoSpec = (spec, S) => {
+    if (spec?.type !== "auto") return spec;
+    const kind = S.kind === "num" || S.kind === "date" ? S.m > 1 && { type: "range" }
+      : S.kind === "str" && S.m <= 10 && { type: "checklist" };
+    return kind || { type: "text" };
   };
+
+  // Filterable only with a non-blank value; plot-only `into` columns have no data.
+  const filterable = S => S.some;
 
   // Expandable row detail. `detailOpt` = array of column names (one-row table of
   // their displayed values) or callback `(rawRow, index, displayedRow) => spec`
@@ -592,6 +895,9 @@
     const pick = (src, r) => {
       const o = {}; for (const c in src) o[c] = src[c]?.[r - 1] ?? null; return o;
     };
+    let compiled;
+    const cb = () => typeof detailOpt === "string" ?
+      /^[\w$]+$/.test(detailOpt) ? root[detailOpt] : compiled ||= LT.asFn(detailOpt) : detailOpt;
     const build = r => {
       if (r in cache) return cache[r];
       const disp = pick(spec._display || {}, r);
@@ -602,9 +908,9 @@
         for (const c of detailOpt) data[c] = [disp[c] ?? null];
         out = { data };
       } else {
-        // callback or its global name
-        const fn = typeof detailOpt === "function" ? detailOpt : root[detailOpt];
-        if (typeof fn === "function") out = fn(pick(spec.data || {}, r), r, disp);
+        // callback: a function, its source, or its global name
+        const f = cb();
+        if (typeof f === "function") out = f(pick(spec.data || {}, r), r, disp);
       }
       return cache[r] = out;
     };
@@ -679,6 +985,7 @@
     };
     // Drop cached detail (one row or all) and re-render; callback re-runs and
     // detail (with its sort/filter state) rebuilds.
+    decorate.clear = () => { state.expanded.clear(); for (const k in cache) delete cache[k]; };
     decorate.reset = r => {
       if (r == null) for (const k in cache) delete cache[k];
       else delete cache[r];
@@ -817,7 +1124,6 @@
               type: "button", title: "Show/Hide columns",
               "aria-label": "Show/Hide columns"
             });
-    btn.setAttribute("aria-expanded", "false");
     wrap.append(btn);
     const menu = elem(doc, "div", { className: "lti-menu", hidden: true }, wrap);
     // checkbox per column; `sub` indents under a spanner header
@@ -843,14 +1149,7 @@
       for (let i = c._start; i < c._start + c._span; i++) addBox(i, span);
     } else cols.forEach((_, i) => addBox(i));
     cols.forEach((_, i) => apply(i));  // apply initially hidden columns
-    const open = on => {
-      menu.hidden = !on;
-      btn.setAttribute("aria-expanded", String(on));
-    };
-    btn.onclick = e => { e.stopPropagation(); open(menu.hidden); };
-    btn.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); btn.click(); } };
-    on(doc, "click", e => { if (!wrap.contains(e.target)) open(false); });
-    on(doc, "keydown", e => { if (e.key === "Escape") open(false); });
+    dropdown(doc, wrap, btn, menu);
   }
 
   // --- Typed column filters (`filter` named-list form). A typed spec is
@@ -863,25 +1162,38 @@
 
   // Filter term <-> widget value, per type. `null` parse = a hand-typed term the
   // widget can't show: widget goes neutral, box stays authoritative.
-  const selExpr = v => v === "" ? "" : `x == ${JSON.stringify(String(v))}`,
+  // value of the missing-value ("NA") choice; not a string any data holds
+  const NA = "\0NA",
+        selExpr = v => v === "" ? "" : v === NA ? "x == null" : `x == ${JSON.stringify(String(v))}`,
         selParse = s => {
-          const m = /^\s*x\s*==\s*(['"])([\s\S]*)\1\s*$/.exec(s || "");
-          return m ? m[2] : null;
+          const m = /^\s*x\s*==\s*(?:(['"])([\s\S]*)\1|null)\s*$/.exec(s || "");
+          return m ? (m[1] ? m[2] : NA) : null;
         },
-        rngExpr = (lo, hi, min, max) =>
-          lo <= min && hi >= max ? "" : `x >= ${lo} && x <= ${hi}`,
-        rngParse = s => {
-          const m = /^\s*x\s*>=\s*(-?[\d.]+)\s*&&\s*x\s*<=\s*(-?[\d.]+)\s*$/.exec(s || "");
-          return m ? [parseFloat(m[1]), parseFloat(m[2])] : null;
-        },
-        // keeps rows whose value is checked; all checked -> "" (no filter), none ->
-        // "[].includes(x)" (no rows)
-        setExpr = (sel, all) =>
-          sel.length === all.length ? "" : `${JSON.stringify(sel.map(String))}.includes(x)`,
-        setParse = s => {
-          const m = /^\s*(\[[\s\S]*\])\.includes\(\s*x\s*\)\s*$/.exec(s || "");
+        // range over numbers (`x >= 1 && x <= 3`) or, with `labels` (dates), over
+        // their indices written as quoted labels (`x >= "2024-01-05"`)
+        rngExpr = (lo, hi, min, max, labels) => lo <= min && hi >= max ? "" :
+          labels ? `x >= ${JSON.stringify(labels[lo])} && x <= ${JSON.stringify(labels[hi])}`
+            : `x >= ${lo} && x <= ${hi}`,
+        rngParse = (s, labels) => {
+          const m = /^\s*x\s*>=\s*("[^"]*"|-?[\d.]+)\s*&&\s*x\s*<=\s*("[^"]*"|-?[\d.]+)\s*$/.exec(s || "");
           if (!m) return null;
-          try { return JSON.parse(m[1]); } catch (e) { return null; }
+          // a quoted bound is a date label (unknown label or no labels: can't show)
+          const at = t => t[0] !== '"' ? parseFloat(t) : labels ? labels.indexOf(JSON.parse(t)) : NaN,
+                p = [at(m[1]), at(m[2])];
+          return p.some(v => !isFinite(v) || (labels && v < 0)) ? null : p;
+        },
+        rngShow = (p, cfg) => cfg.labels ? `${cfg.labels[p[0]]} – ${cfg.labels[p[1]]}` : `${p[0]} – ${p[1]}`,
+        // keeps rows whose value is checked; all checked -> "" (no filter), none ->
+        // "[].includes(x)" (no rows). NA is `null` in the list, matched via `x ?? null`.
+        setExpr = (sel, all) => {
+          if (sel.length === all.length) return "";
+          const vals = sel.map(v => v === NA ? null : String(v));
+          return `${JSON.stringify(vals)}.includes(x${vals.includes(null) ? " ?? null" : ""})`;
+        },
+        setParse = s => {
+          const m = /^\s*(\[[\s\S]*\])\.includes\(\s*x\s*(?:\?\?\s*null\s*)?\)\s*$/.exec(s || "");
+          if (!m) return null;
+          try { return JSON.parse(m[1]).map(v => v === null ? NA : v); } catch (e) { return null; }
         };
 
   // "Nice" slider step: 1/2/5 x 10^k nearest ~1% of span (~50-100 increments),
@@ -896,37 +1208,25 @@
   // Fill a typed spec's choices (select) or min/max/step (range) from column data
   // when R omitted them, so `list(x = "select")` / `"range"` needs no bounds.
   // Returns a copy.
-  function resolveSpec(spec, column) {
+  function resolveSpec(spec, S) {
     if (spec.type === "select" || spec.type === "checklist") {
-      let choices = spec.choices;
-      if (!choices) {
-        const seen = new Set(), vals = [];
-        for (const v of column) if (v != null && !seen.has(v)) { seen.add(v); vals.push(v); }
-        vals.sort((a, b) => typeof a === "number" && typeof b === "number"
-          ? a - b : String(a).localeCompare(String(b)));
-        choices = vals.map(v => ({ value: String(v), label: String(v) }));
-      }
+      let choices = spec.choices ?? S.vals.map(v => ({ value: String(v), label: String(v) }));
+      // missing values get their own choice, so they can be selected too
+      if (S.na) choices = [...choices, { value: NA, label: "NA" }];
       // select gets a leading blank "no filter" choice; checklist starts all
       // checked (also "no filter"), so needs none
       if (spec.type === "select" && !choices.some(o => o.value === ""))
         choices = [{ value: "", label: "" }, ...choices];
       return { ...spec, choices };
     }
-    let { min, max, step } = spec;
-    let lo = Infinity, hi = -Infinity, allInt = true;
-    if (min == null || max == null || step == null) {
-      for (const v of column) {
-        const n = Number(v);
-        if (isFinite(n)) {
-          if (n < lo) lo = n;
-          if (n > hi) hi = n;
-          if (!Number.isInteger(n)) allInt = false;
-        }
-      }
-      if (!isFinite(lo)) { lo = 0; hi = 1; }
+    // dates: the slider steps through the distinct values present (by index)
+    if (spec.type === "range" && S.kind === "date") {
+      const labels = S.vals;
+      return { ...spec, labels, min: 0, max: labels.length - 1, step: 1 };
     }
-    const loB = min != null ? min : lo, hiB = max != null ? max : hi;
-    if (step == null) step = niceStep(hiB - loB, allInt);
+    let { min, max, step } = spec;
+    const lo = S.lo ?? 0, hi = S.hi ?? 1;
+    if (step == null) step = niceStep((max ?? hi) - (min ?? lo), S.int);
     // tidy() clears float dust; derived endpoints snap outward to whole steps so
     // they bracket the data (extreme rows aren't dropped)
     const tidy = x => Math.round(x * 1e9) / 1e9;
@@ -1056,23 +1356,12 @@
           }, wrap),
           panel = elem(doc, "div", { className: "lti-pop-panel", hidden: true }, wrap);
     build(panel);
-    // Keep the panel inside the scroll box: default left-aligned, but near the
-    // right edge it would add a horizontal scrollbar, so right-align. Limit is the
-    // box's right edge, not the viewport's.
-    const place = () => {
-      panel.style.left = panel.style.right = "";  // CSS default (left:0)
-      const vw = (doc.defaultView || window).innerWidth,
-            box = wrap.closest(".lt-wrap"),
-            limit = Math.min(vw, box ? box.getBoundingClientRect().right : vw);
-      if (panel.getBoundingClientRect().right > limit - 4) {
-        panel.style.left = "auto"; panel.style.right = "0";
-      }
-    };
     const open = on => {
       const was = !panel.hidden;
       panel.hidden = !on;
       btn.setAttribute("aria-expanded", String(on));
-      if (on) place(); else if (was) onClose && onClose();
+      if (on) placePopup(doc, host || wrap, panel);
+      else if (was) onClose && onClose();
     };
     // click target: whole chip if hosted (panel flush via CSS), else funnel wrap;
     // clicks inside the panel mustn't close it
@@ -1109,16 +1398,25 @@
       }
     },
     range: {
-      describe: t => { const p = rngParse(t); return p ? `${p[0]} – ${p[1]}` : t ? "⋯" : ""; },
-      init: cfg => cfg.value ? rngExpr(cfg.value[0], cfg.value[1], cfg.min, cfg.max) : "",
-      parse: rngParse,
+      describe: (t, cfg) => { const p = rngParse(t, cfg.labels); return p ? rngShow(p, cfg) : t ? "⋯" : ""; },
+      init: cfg => cfg.value ? rngExpr(cfg.value[0], cfg.value[1], cfg.min, cfg.max, cfg.labels) : "",
+      parse: (t, cfg) => rngParse(t, cfg.labels),
       build: (doc, cfg, setTerm) => {
         const out = elem(doc, "span", { className: "lti-slider-out" }),
-              show = p => out.textContent = `${p[0]} – ${p[1]}`,
-              w = makeSlider(doc, cfg, v => { show(v); setTerm(rngExpr(v[0], v[1], cfg.min, cfg.max), ed); }, show),
-              ed = { el: [w.el, out], reflect: t => { const p = rngParse(t) || [cfg.min, cfg.max]; w.set(p); show(p); } };
+              show = p => out.textContent = rngShow(p, cfg),
+              put = v => setTerm(rngExpr(v[0], v[1], cfg.min, cfg.max, cfg.labels), ed),
+              w = makeSlider(doc, cfg, v => { show(v); put(v); }, show),
+              ed = { el: [w.el, out], reflect: t => { const p = rngParse(t, cfg.labels) || [cfg.min, cfg.max]; w.set(p); show(p); } };
         return ed;
       }
+    },
+    // no widget: the funnel's popover holds only the expression box (the term is
+    // the search text itself)
+    text: {
+      describe: t => t,
+      init: () => "",
+      parse: t => t,
+      build: () => ({ el: [], reflect: () => {} })
     },
     checklist: {
       // chip summary: chosen labels (few) else a count; empty if all checked
@@ -1143,8 +1441,8 @@
   // Build a typed column filter element. Funnel + popover is shared: head-bar chip
   // (label + summary around the funnel) if `chipLabel` is a string, else a bare
   // funnel under the header (null).
-  function typedFilter(doc, col, spec, data, state, refresh, chipLabel) {
-    const cfg = resolveSpec(spec, data[col] || []),
+  function typedFilter(doc, col, spec, sum, state, refresh, chipLabel, prof) {
+    const cfg = resolveSpec(spec, sum(col)),
           kind = KINDS[cfg.type],
           editors = [];       // expression box + widget, kept in sync
     let mark = () => {},       // paints active state once `root` exists
@@ -1158,22 +1456,30 @@
       refresh();
       const cur = state.filters[col] || "";
       editors.forEach(e => e !== from && e.reflect(cur));
-      if (widget) widget.hidden = !!cur && kind.parse(cur) == null;
+      if (widget) widget.hidden = !!cur && kind.parse(cur, cfg) == null;
       mark(cur);
     };
     // Hidden column: funnel in a labeled chip (makeChip), also the popover's click
     // target; visible: bare funnel under its header. Chip built first to host it.
     const chip = chipLabel && makeChip(doc, chipLabel);
     const wrap = popover(doc, `Filter ${cfg.label || col}`, panel => {
+      const p = prof && profile(doc, sum(col), state, col);
+      p && panel.append(p);
       // `box = FALSE` drops the expression box, limiting to the widget's choices
       if (cfg.box !== false) {
-        const box = elem(doc, "input", {
-          type: "search", className: "lti-search",
-          "aria-label": `${cfg.label || col} filter expression`
-        }, panel);
-        const boxEd = { reflect: v => { if (doc.activeElement !== box) box.value = v; } };
+        const box = panel.appendChild(
+          searchInput(doc, `${cfg.label || col} filter expression`, COL_TIP));
+        const boxEd = { reflect: v => { if (doc.activeElement !== box) box.value = v; } },
+              note = elem(doc, "div", { className: "lti-nl" }, panel);
         editors.push(boxEd);
-        onType(box, v => setTerm(v.trim(), boxEd));
+        addTips(box, () => columnExamples(sum(col).vals));
+        // Plain-language conditions become one expression (`(x > 5) && (x < 9)`);
+        // anything else stays as typed
+        onType(box, v => {
+          const t = Q.parse(v, {}, col), e = Q.expr(t, col);
+          note.textContent = e && Q.parsed(t) ? Q.text(t, () => null) : "";
+          setTerm(e ?? v.trim(), boxEd);
+        });
       }
       const wEd = kind.build(doc, cfg, setTerm);  // widget as syncing editor
       editors.push(wEd);
@@ -1198,11 +1504,11 @@
   }
 
   // Head-bar chip per hidden typed column (see typedFilter).
-  function addControlFilters(cell, barCols, cfg, data, state, refresh) {
+  function addControlFilters(cell, barCols, cfg, sum, state, refresh, prof) {
     const doc = cell.ownerDocument;
     for (const col of barCols)
       cell.append(
-        typedFilter(doc, col, cfg[col], data, state, refresh, cfg[col].label || col));
+        typedFilter(doc, col, cfg[col], sum, state, refresh, cfg[col].label || col, prof));
   }
 
   // Pager as the last <tfoot> row (after footnotes), plus a page-size <select> if
@@ -1251,6 +1557,10 @@
   // Enhance an opted-in table (idempotent via dataset flag).
   const onMount = (el, spec) => {
     if (!spec?.interactive || el.dataset.ltiOn) return;
+    // A download button needs lt-export.js, which a page that deduped this
+    // script from an earlier table may load later: wait for all scripts.
+    if (spec.interactive.download && !LT.plugins.export && document.readyState !== "complete")
+      return addEventListener("load", () => onMount(el, spec), { once: true });
     el.dataset.ltiOn = "1";
     enhance(el, spec);
   };

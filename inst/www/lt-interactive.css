@@ -2,6 +2,8 @@
  * `lt-*`. Declare only properties that change a default. */
 
 .lt-table {
+  /* accent for active filter and profile highlight */
+  --lti-accent: #ffc800;
   /* full-width rows: align with table edges, not cell text */
   :is(.lti-head, .lti-pager-row) td {
     padding-left: 0;
@@ -21,6 +23,13 @@
     }
   }
 
+  /* how a query was read: shown only when conditions were recognized */
+  .lti-nl {
+    font-size: .85em;
+    color: #555;
+    &:empty { display: none; }
+  }
+
   /* click target is the label, not the cell (keeps resize grip separate) */
   .lti-sortable .lti-label {
     cursor: pointer;
@@ -30,6 +39,22 @@
   .lti-sort {
     margin-left: 0.3em;
     font-size: 0.8em;
+  }
+
+  /* column profile: mini histogram in the header */
+  .lti-prof svg {
+    width: 100%;
+    height: 1.5em;
+    min-width: 3em;
+    fill: currentColor;
+    overflow: visible;
+    rect, line { opacity: 0.25; }
+    line {
+      stroke: currentColor;
+      stroke-dasharray: 2 1;
+      vector-effect: non-scaling-stroke;
+    }
+    rect.s { fill: var(--lti-accent); opacity: 1; }
   }
 
   .lti-empty td {
@@ -75,10 +100,15 @@
   /* frozen widths are authoritative: a drag moves one edge only */
   &.lti-fixed {
     table-layout: fixed;
-    /* clip a shrunk column so the grip can shrink it freely; detail row and
-     * popover-bearing filter/bar cells (<td>) must overflow */
-    thead th, tbody tr:not(.lti-detail) td {
+    /* clip a shrunk column's cells and labels so the grip can shrink it freely;
+     * header cells (holding filter popovers) and the detail row must overflow */
+    tbody tr:not(.lti-detail) td, thead .lti-label {
       overflow: hidden;
+    }
+    thead .lti-label {
+      display: inline-block;
+      max-width: 100%;
+      vertical-align: bottom;
     }
   }
 
@@ -117,10 +147,10 @@
     height: 1.2em;
   }
 
-  /* column-visibility menu: eye button + checklist popup */
-  .lti-cols {
+  /* popup menus: column-visibility checklist (eye button) and download formats */
+  .lti-cols, .lti-dl {
     position: relative;
-    & > button {
+    & > button:not(.lti-download) {
       background: center / contain no-repeat url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="gray" stroke-width="1.5"><path d="M1 8s2.5-4.5 7-4.5 7 4.5 7 4.5-2.5 4.5-7 4.5-7-4.5-7-4.5z"/><circle cx="8" cy="8" r="2"/></svg>');
     }
     .lti-menu {
@@ -143,11 +173,12 @@
       }
       .lti-sub { padding-left: 1em; }
     }
-    /* a labeled chip sits at the bar's end: open leftward, inside the table */
-    .lti-chip + .lti-menu { left: auto; right: 0; }
+    /* a labeled chip sits at the bar's end, as does the download button: open
+       leftward, inside the table */
+    .lti-chip + .lti-menu, &.lti-dl .lti-menu { left: auto; right: 0; }
   }
 
-  /* CSV download icon button */
+  /* download icon button */
   .lti-download {
     background: center / contain no-repeat url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="gray" stroke-width="1.5"><path d="M8 1v9m0 0L4.5 6.5M8 10l3.5-3.5"/><path d="M2 11v3h12v-3"/></svg>');
   }
@@ -183,11 +214,17 @@
       padding: 0;
       width: 1.1em;
       height: 1.1em;
-      opacity: 0.55;
-      background: center / contain no-repeat url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="gray"><path d="M1 2h14l-5.5 6.5V14l-3 1V8.5z"/></svg>');
+      background: currentColor;
+      opacity: 0.4;
+      mask: center / contain no-repeat url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1 2h14l-5.5 6.5V14l-3 1V8.5z"/></svg>');
     }
-    /* active when the column has a live term */
+    /* disabled column filter: outline funnel (stroke, no fill), inert */
+    .lti-off {
+      mask: center / contain no-repeat url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"><path d="M1 2h14l-5.5 6.5V14l-3 1V8.5z"/></svg>');
+    }
+    /* active when the column has a live term: accent funnel */
     &.lti-on .lti-funnel {
+      background: var(--lti-accent);
       opacity: 1;
     }
     .lti-pop-panel {

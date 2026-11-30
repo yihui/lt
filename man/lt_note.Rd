@@ -18,7 +18,9 @@ lt_note(x, text)
 Notes are rendered in the table footer below numbered footnotes.
 }
 \examples{
-lt(head(mtcars)) |> lt_note("CI = confidence interval.")
-# raw HTML note (wrap in I())
-lt(head(mtcars)) |> lt_note(I("CI = <em>confidence interval</em>."))
+d = women[1:3, ]
+# several notes; raw HTML (wrap in I())
+lt(d) |>
+  lt_note("Average heights and weights of American women aged 30-39.") |>
+  lt_note(I("<b>height</b>: inches; <b>weight</b>: pounds."))
 }

@@ -1,0 +1,11 @@
+---
+title: Downloading the view
+---
+
+`download` adds a button that saves the current view (filtered, sorted, across all pages) as a CSV or RTF file, picked from a menu. Try filtering first.
+
+```{r}
+library(lt)
+d = penguins[, c("species", "island", "bill_len", "body_mass", "sex")]
+lt(d) |> lt_interactive(download = "penguins.csv", pager = 5)
+```

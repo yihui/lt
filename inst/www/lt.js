@@ -30,7 +30,9 @@
   const escIf = (raw, s) => raw ? String(s ?? "") : esc(s);
   // Column `c` raw HTML? `hc` = spec.html_cols: true (all) or column names.
   const rawCol = (hc, c) => hc === true || (Array.isArray(hc) && hc.includes(c));
-  const sup = i => `<sup class="lt-fnref">${i}</sup>`;
+  // A function given as source (JSON can't carry functions), e.g. a style `test`
+  const asFn = s => typeof s === "string" ? new Function(`return (${s})`)() : s;
+  const sup = i => `<sup class="lt-fnref">${[].concat(i)}</sup>`;  // i: number or array (joined by ",")
   // Stringify; null/undefined -> "". ±Infinity -> ∞/-∞ (ASCII minus, raw
   // values); formatted columns get typographic minus via fmtNumber.
   const str = v => v === Infinity ? "∞" : v === -Infinity ? "-∞" : String(v ?? "");
@@ -105,11 +107,27 @@
     return s;
   }
 
-  // --- Auto-format numeric columns ---
+  // Default text formatter for a column of date-times (JS `Date`s, i.e. instants),
+  // or null if it isn't one: local time as "YYYY-MM-DD HH:MM:SS" (the Swedish
+  // locale's format). Sorts as text, so it also serves filter expressions
+  // (`x >= "2024-01-05"`). R dates (`spec.dates`) arrive as "YYYY-MM-DD" strings,
+  // which need no formatting.
+  const dateFmt = col => {
+    const vs = col?.filter(v => v != null && !isNaN(v));
+    return vs?.length && vs.every(v => v instanceof Date) ?
+      d => isNaN(d) ? "" : d.toLocaleString("sv") : null;
+  };
+
+  // --- Auto-format date and numeric columns ---
   function autoFmt(spec, display, nRow) {
     if (spec.auto_format === false) return;
     const data = spec.data || {}, ops = spec.ops || [],
           colNames = colOrder(spec);
+
+    for (const c of colNames) {
+      const f = dateFmt(data[c]);
+      if (f) data[c].forEach((v, i) => { if (v != null) display[c][i] = f(v); });
+    }
 
     const fmtCols = new Set();
     for (const op of ops) {
@@ -181,21 +199,30 @@
     for (const op of ops) {
       const cols = op.columns || colNames;
       switch (op.type) {
-        case "fmt_number":
+        case "fmt_number": {
+          const transform = op.transform && asFn(op.transform);
           eachCell(cols, (c, i, raw) => {
             if (!isNumInf(raw)) return;
-            const v = op.percent === true ? raw * 100 : raw,
+            // toPrecision drops floating-point noise (0.56 * 100 = 56.00000000000001)
+            const v = op.percent === true ? +(raw * 100).toPrecision(15) : raw,
                   psfx = op.percent ? "%" : "",
                   f = fmtNumber(v, op.decimals, op.big_mark ?? "", op.sig_digits),
                   pfx = op.prefix || "", sfx = (op.suffix || "") + psfx;
-            if (f != null) display[c][i] = pfx + f + sfx;
-            else if (pfx || sfx) display[c][i] = pfx + String(v) + sfx;
+            const text = f != null ? pfx + f + sfx :
+              pfx || sfx ? pfx + String(v) + sfx : null;
+            if (text != null) {
+              const out = transform ? transform(raw, text) : text;
+              if (out != null) display[c][i] = String(out);
+            }
           });
           break;
+        }
         case "fmt_date":
           eachCell(cols, (c, i, raw) => {
             if (raw == null) return;
-            const d = raw instanceof Date ? raw : new Date(raw);
+            // a "YYYY-MM-DD" date is a calendar day: parse as local, not UTC
+            const d = raw instanceof Date ? raw :
+              new Date(/^\d{4}-\d\d-\d\d$/.test(raw) ? raw + "T00:00" : raw);
             if (isNaN(d)) return;
             display[c][i] = op.method ? d[op.method]() :
               op.options ? d.toLocaleDateString(op.locale, op.options) :
@@ -245,7 +272,9 @@
     const data = spec.data || {},
           ops = spec.ops || [],
           colNames = colOrder(spec),
-          nRow = colNames.length ? data[colNames[0]].length : 0,
+          // lt_summary(): the grand row (always last) is pinned in <tfoot>, not a body row
+          sm = ops.find(op => op.type === "summary"),
+          nRow = (colNames.length ? data[colNames[0]].length : 0) - (sm?.grand ? 1 : 0),
           // Run fn on each op of type, in document order.
           onOp = (t, fn) => { for (const op of ops) if (op.type === t) fn(op); };
 
@@ -405,6 +434,7 @@
     return {
       visible, align, colLabels, colWidths, tableWidth, indent,
       groups, rowSpans, styles, spanners, cellMap,
+      sum: sm && { by: sm.by, rows: sm.rows || [], grand: sm.grand },
       footnotes: spec.footnotes || [],
       notes: spec.notes || [],
       header: spec.header || {},
@@ -421,23 +451,23 @@
     return { order, idx };
   }
 
-  // Footnote index for (type, value) location; 0 if none. `val` scalar: title
-  // group, column, spanner label, or row-group label, per `type`.
+  // Footnote indices (sorted, deduped) for (type, value) location; [] if none.
+  // `val` scalar: title group, column, spanner label, or row-group label, per
+  // `type`.
   const matcher = (fns, idx) => (type, val) => {
+    const hits = new Set();
     for (const f of fns) {
       const loc = f.location;
       if (loc.type !== type) continue;
-      const hit = idx[f.text];
-      if (type === "title" && loc.group === val) return hit;
-      if (type === "column_labels" && loc.columns.includes(val)) return hit;
-      if (type === "column_spanners" && loc.spanners.includes(val)) return hit;
-      if (type === "row_groups") {
-        if (loc.match === "all") return hit;
-        if (loc.match === "exact" && loc.values.includes(val)) return hit;
-        if (loc.match === "starts_with" && val.startsWith(loc.value)) return hit;
-      }
+      if (type === "title" ? loc.group === val
+        : type === "column_labels" ? loc.columns.includes(val)
+        : type === "column_spanners" ? loc.spanners.includes(val)
+        : type === "row_groups" && (loc.match === "all" ||
+          (loc.match === "exact" && loc.values.includes(val)) ||
+          (loc.match === "starts_with" && val.startsWith(loc.value))))
+        hits.add(idx[f.text]);
     }
-    return 0;
+    return [...hits].sort((a, b) => a - b);
   };
 
   function sortByGroups(spec) {
@@ -448,6 +478,11 @@
           nRow = colNames.length ? data[colNames[0]].length : 0;
     if (!nRow) return;
     const idx = Array.from({length: nRow}, (_, i) => i);
+    // Within a group, summary rows follow its members; the grand row goes last
+    const sm = (spec.ops || []).find(op => op.type === "summary"),
+          rank = new Array(nRow).fill(0);
+    for (const r of sm?.rows || []) rank[r - 1] = 1;
+    if (sm?.grand) rank[sm.grand - 1] = 2;
     idx.sort((a, b) => {
       for (const c of cols) {
         const va = data[c]?.[a], vb = data[c]?.[b];
@@ -457,7 +492,7 @@
         if (va < vb) return -1;
         if (va > vb) return 1;
       }
-      return 0;
+      return rank[a] - rank[b];
     });
     for (const c of colNames) data[c] = idx.map(i => data[c][i]);
     // Remap 1-based row indices in ops to new order
@@ -465,6 +500,7 @@
     for (let i = 0; i < nRow; i++) newPos[idx[i]] = i + 1;
     for (const op of (spec.ops || [])) {
       if (op.rows) op.rows = op.rows.map(r => newPos[r - 1]);
+      if (op.grand) op.grand = newPos[op.grand - 1];
     }
   }
 
@@ -489,7 +525,9 @@
     const data = spec.data || {},
           { display, nRow } = applyOps(spec),
           { visible: cols, align, colLabels, colWidths, tableWidth, indent,
-            groups, rowSpans, styles, spanners, cellMap, footnotes: fns, notes, header: hdr } = resolveSpec(spec),
+            groups, rowSpans, styles, spanners, cellMap, sum, footnotes: fns, notes, header: hdr } = resolveSpec(spec),
+          sumSet = new Set(sum ? [...sum.rows, sum.grand] : []),
+          nBody = nRow - (sum?.grand ? 1 : 0),
           // Core helpers for cell renderer (see LT.cells /
           // lt-plot.js).
           U = { esc, isNum, str },
@@ -507,7 +545,7 @@
           // bake renders all. `_viewRows` overrides.
           pg = root.LT?.plugins?.interactive && spec.interactive?.pager,
           lim = (!spec._viewRows && Array.isArray(pg) && pg[0]) ? pg[0] : 0;
-    const mark = (type, val) => { const i = fIdx(type, val); return i ? sup(i) : ""; },
+    const mark = (type, val) => { const i = fIdx(type, val); return i.length ? sup(i) : ""; },
           cell = (c, r) => display[c]?.[r - 1] ?? "";
     // ` name="val"` if val truthy, else "" (optional attrs).
     const attr = (n, v) => v ? ` ${n}="${v}"` : "";
@@ -530,14 +568,42 @@
     };
 
     // Style map: accumulate css (";") and class (" ") per cell.
-    const styleMap = {}, classMap = {};
+    const styleMap = {}, classMap = {}, rowStyle = {};
     const addTo = (map, key, val, sep) => { map[key] = map[key] ? map[key] + sep + val : val; };
-    for (const s of styles)
+    for (const s of styles) {
+      const test = s.test && asFn(s.test);
+      // rows without columns or test: css goes on the <tr>, not each <td>
+      const wholeRow = s.rows && !s.columns && !test;
+      if (wholeRow && s.css) for (const r of s.rows) addTo(rowStyle, r, s.css, ";");
       eachLoc(s.rows, s.columns ? [].concat(s.columns) : null, (key, c, r) => {
-        if (s.test && !s.test(data[c][r - 1])) return;
-        if (s.css) addTo(styleMap, key, s.css, ";");
+        if (test && !test(data[c][r - 1])) return;
+        if (s.css && !wholeRow) addTo(styleMap, key, s.css, ";");
         if (s.class) addTo(classMap, key, s.class, " ");
       });
+    }
+
+    // lt_color(): fill numeric cells with a palette color interpolated between
+    // the stops, over the shared domain or each column's own range, and (unless
+    // `contrast` is off) set the text to black or white for legibility.
+    const hex = (c, i) => parseInt(c.slice(i, i + 2), 16),
+          // WCAG relative luminance of an [r, g, b] triple (0-255)
+          lin = u => (u /= 255) <= 0.04045 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4,
+          lum = rgb => 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+    for (const op of (spec.ops || []).filter(op => op.type === "color"))
+      for (const c of [].concat(op.columns)) {
+        const nums = (data[c] || []).filter((v, i) => isNum(v) && !sumSet.has(i + 1)), P = op.palette,
+              [lo, hi] = op.domain || [nums.reduce((a, b) => Math.min(a, b), Infinity), nums.reduce((a, b) => Math.max(a, b), -Infinity)];
+        eachLoc(null, [c], (key, c, r) => {
+          const v = data[c][r - 1];
+          if (!isNum(v) || sumSet.has(r)) return;
+          const p = (P.length - 1) * (hi > lo ? Math.min(1, Math.max(0, (v - lo) / (hi - lo))) : 0),
+                i = Math.min(Math.floor(p), P.length - 2), f = p - i,
+                rgb = [1, 3, 5].map(j => Math.round(hex(P[i], j) * (1 - f) + hex(P[i + 1], j) * f)),
+                // white text wins once it out-contrasts black (luminance 0.179)
+                text = op.contrast === false ? "" : `;color:${lum(rgb) < 0.179 ? "#fff" : "#000"}`;
+          addTo(styleMap, key, `background:rgb(${rgb})${text}`, ";");
+        });
+      }
 
     // <colgroup>: leading empty <col>s for rowspan group columns, aligning
     // widths with body columns (offset nGrp).
@@ -577,7 +643,8 @@
     for (const rs of rowSpans)
       out.push(`<th scope="col" class="lt-row-group">${txt(rs.label)}</th>`);
     cols.forEach((c, i) =>
-      out.push(`<th scope="col"${attr("class", colCls[i])}>${txt(colLabels[i])}${mark("column_labels", c)}</th>`));
+      out.push(`<th scope="col"${attr("class", colCls[i])}${colLabels[i] !== c ? ` title="${esc(c)}"` : ""}>${txt(colLabels[i])}${mark("column_labels", c)}${
+        spec.types ? `<br><span class="lt-type">${esc(spec.types[c])}</span>` : ""}</th>`));
     out.push(`</tr></thead>`);
 
     // Body footnote markers
@@ -585,12 +652,15 @@
     for (const f of fns) {
       if (f.location.type !== "body") continue;
       const fi = reg.idx[f.text];
-      eachLoc(f.location.rows, f.location.columns || [], key => { bodyMarks[key] = fi; });
+      eachLoc(f.location.rows, f.location.columns || [], key => {
+        const a = bodyMarks[key] ||= [];
+        if (!a.includes(fi)) a.push(fi);
+      });
     }
 
     // Row rendering
     const pushRow = (r, spanCells) => {
-      out.push(`<tr>`);
+      out.push(`<tr${attr("class", sumSet.has(r) && "lt-summary")}${attr("style", rowStyle[r])}>`);
       // Row-group cells. Group spanning n > 1 rows: label in non-spanning
       // cell on first row (vertical-align centers within that row like
       // body cells, not across span), then empty filler spanning
@@ -624,12 +694,12 @@
           // class (e.g. zero padding for unbroken gridlines).
           const extra = cm.rnd.cellClass?.(cm.cfg) || "",
                 pcls = [cls, extra].filter(Boolean).join(" ");
-          out.push(`<td${attr("class", pcls)}${attr("style", s)}>${cm.rnd.cell(cm.cfg, data, r, U)}${m ? sup(m) : ""}</td>`);
+          out.push(`<td${attr("class", pcls)}${attr("style", s)}>${cm.rnd.cell(cm.cfg, data, r, U)}${m ? sup(m.sort((a, b) => a - b)) : ""}</td>`);
           continue;
         }
         const raw = str(data[c][r - 1]), disp = display[c][r - 1],
               tip = raw !== disp ? ` title="${esc(raw)}"` : "";
-        out.push(`<td${attr("class", cls)}${attr("style", s)}${tip}>${escIf(isRaw(c), disp)}${m ? sup(m) : ""}</td>`);
+        out.push(`<td${attr("class", cls)}${attr("style", s)}${tip}>${escIf(isRaw(c), disp)}${m ? sup(m.sort((a, b) => a - b)) : ""}</td>`);
       }
       out.push(`</tr>`);
     };
@@ -685,10 +755,10 @@
         out.push(groupHeader(g.label, g.raw));
         for (const r of g.rows) { seen[r] = 1; pushRow(r); if (lim && ++n >= lim) break; }
       }
-      for (let r = 1; r <= nRow && (!lim || n < lim); r++)
+      for (let r = 1; r <= nBody && (!lim || n < lim); r++)
         if (!seen[r]) { pushRow(r); n++; }
     } else {
-      const end = lim ? Math.min(nRow, lim) : nRow;
+      const end = lim ? Math.min(nBody, lim) : nBody;
       for (let r = 1; r <= end; r++) pushRow(r);
     }
     out.push(`</tbody>`);
@@ -700,9 +770,11 @@
     const footCells = cols.map(c =>
       cellMap[c] ? (cellMap[c].rnd.foot?.(cellMap[c].cfg, U) || "") : "");
     const hasFoot = footCells.some(h => h);
-    if (reg.order.length || notes.length || hasFoot) {
+    if (reg.order.length || notes.length || hasFoot || sum?.grand) {
       const footRow = (cls, html) => `<tr class="${cls}"><td colspan="${nCol}">${html}</td></tr>`;
       out.push(`<tfoot class="lt-footer">`);
+      // grand summary: pinned, outside sort/filter/paging; group columns blank
+      if (sum?.grand) pushRow(sum.grand, rowSpans.map(() => ({ fill: 1 })));
       if (hasFoot) {
         out.push(`<tr class="lt-plot-foot">`);
         out.push(`<td></td>`.repeat(nGrp));
@@ -728,12 +800,16 @@
     // Also formatted cell text (all columns, hidden too), so plugins can
     // show displayed values (e.g. row detail).
     spec._display = display;
+    // Resolved labels, alignment, spanners, titles, and notes, for exporters
+    // (lt-export.js).
+    spec._tbl = { labels: colLabels, align, spanners, header: hdr, notes };
     // Expose resolved row structure for interactive plugin: separator
     // groups ({label, rows, raw}), per-row indent levels (array or null),
     // rowspan group columns (outermost first, or null). Plugin
     // sorts/filters within each run and recomputes spans in view order (see
     // viewRowSpans).
     spec._groups = groups.length ? groups : null;
+    spec._sum = sum || null;
     spec._indent = indent.some(v => v) ? indent : null;
     spec._rowspan = rowSpans.length ? rowSpans.map(rs => rs.col) : null;
     // Wrap in div so wide tables scroll horizontally (`overflow-x`).
@@ -743,7 +819,10 @@
     const w = spec.wrap || {}, cls = ["lt-wrap"].concat(w.class || []).join(" ");
     const wa = Object.keys(w).filter(k => k !== "class")
       .map(k => attr(k, esc(w[k]))).join("");
-    return `<div${attr("class", cls)}${wa}>${out.join("")}</div>`;
+    // lt_css() rules: a prelude-less @scope limits them to this wrapper, so
+    // they cannot leak to other tables on the page.
+    const rules = spec.rules ? `<style>@scope{:scope{${[].concat(spec.rules).join("")}}}</style>` : "";
+    return `<div${attr("class", cls)}${wa}>${out.join("")}${rules}</div>`;
   }
 
   // Plugin seam (lt-interactive.js): plugin attaches handle under LT.plugins
@@ -817,6 +896,6 @@
   root.LT = {
     build: spec => mount(document.currentScript, spec),
     render, refresh, buildHtml, plugins, onMount, cells: cellRenderers, q, d: store,
-    $, $$, on, off, numCol,
+    $, $$, on, off, numCol, dateFmt, asFn,
   };
 })(window);

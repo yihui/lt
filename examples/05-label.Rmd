@@ -1,0 +1,14 @@
+---
+title: Column labels
+---
+
+Column names are cleaned for display (`.` and `_` become spaces). Override any of them with `lt_label()`, or show the raw names with `auto_label = FALSE`.
+
+```{r}
+library(lt)
+d = penguins[1:3, 1:6]
+tbl = lt(d)
+tbl
+lt(d, auto_label = FALSE)
+tbl |> lt_label(bill_len = "bill length (mm)", bill_dep = "bill depth (mm)")
+```

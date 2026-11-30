@@ -136,7 +136,7 @@ xfun::tojson(spec(x))
     {
       "type": "style",
       "columns": ["x"],
-      "test": v => v > 1,
+      "test": "v => v > 1",
       "class": "hi"
     }
   ]
@@ -173,7 +173,8 @@ xfun::tojson(spec(x))
         }
       }
     },
-    "pager": [10, 25, 50, 100]
+    "pager": [10, 25, 50, 0],
+    "resize": true
   }
 }
 ```

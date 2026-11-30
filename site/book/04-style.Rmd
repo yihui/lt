@@ -1,0 +1,220 @@
+# Enrichment {.part}
+
+# Styling {#chp:style}
+
+The default look of an **lt** table is deliberately plain: a rule on top, a rule
+below the header, a rule at the bottom, and faint lines between rows. It is a
+good canvas.
+This chapter is about the functions that let you paint on it: `lt_style()` for
+individual cells, `lt_color()` for color scales driven by values, `lt_css()` for
+rules that apply to the whole table, and `lt_wrap()` for setting attributes on a
+table's container, such as a class to scope CSS rules to one table, or a width.
+
+## Paint a few cells {#sec:style-cells}
+
+Start with the shortcuts. `lt_style()` takes the columns and rows to hit, and
+then a handful of arguments you would otherwise have to spell in CSS: `bold`,
+`italic`, `color`, and `bg`. Leave `columns` out to cover every column, and leave
+`rows` out to cover every row.
+
+```{r}
+lt(head(trees, 5)) |>
+  lt_style(~ Girth, rows = 1, bold = TRUE, color = "#06c") |>
+  lt_style(rows = 5, italic = TRUE, bg = "#fff3cd")
+```
+
+Anything else goes in the dots. Write the property name in camelCase
+(`borderBottom`) or as a quoted dash-case name (`` `border-bottom` ``), with the
+value as a string. Those are plain CSS properties, so you can reach for whatever
+the browser supports:
+
+```{r}
+lt(head(women, 4)) |>
+  lt_style(~ height, rows = 1, borderBottom = "2px solid crimson", letterSpacing = ".1em")
+```
+
+## Let the data pick the cells {#sec:style-test}
+
+Hard-coding row numbers works until the data changes. A better habit is to say
+*what* should be highlighted and let the table find it. Pass `test`, a small
+JavaScript function that receives the raw value of each cell and returns `true`
+for the cells that deserve the style.
+
+The example below does exactly that. It also shows the second trick: instead of
+inline styles, tag matching cells with a `class` and write the rules once with
+`lt_css()`. The table then carries a class name per cell instead of a copy of the
+style, which keeps the output small.
+
+```{r, child = ex('style')}
+```
+
+::: {.callout-note data-legend="Why JavaScript?"}
+The test runs in the browser, not in R. That is what lets the highlighting
+survive sorting, filtering, and paging in an interactive table (@chp:interactive):
+the table re-evaluates the test whenever the rows move. The price is that `test`
+is a string of JavaScript, not an R expression, and it receives the *raw* value
+of the cell, not the text on the screen. For example, if the value `0.042` is
+rounded by `lt_format(decimals = 2)` and displayed as `0.04`, `test` still gets
+the number `0.042`.
+:::
+
+A missing value arrives in the test as `null`, which makes it easy to flag the
+holes in your data:
+
+```{r}
+d = data.frame(Site = c("A", "B", "C"), Enrolled = c(120, NA, 87))
+lt(d) |>
+  lt_style(~ Enrolled, test = "v => v == null", bg = "#fde2e2") |>
+  lt_style(~ Enrolled, test = "v => v > 100", bold = TRUE)
+```
+
+By default `NA` cells show an em dash (@sec:printing explains how to change the
+text), so a pink background plus the dash is hard to miss.
+
+## Color by value {#sec:style-color}
+
+`lt_color()` shades numeric cells along a palette, so the eye can compare values
+down a column without reading every number. Give it the columns and a palette
+(a vector of colors from low to high). Each column is scaled to its own range by
+default. The colors are interpolated, so any number of steps works.
+
+```{r}
+d = data.frame(site = c("A", "B", "C", "D"), rate = c(0.12, 0.34, 0.56, 0.78))
+lt(d) |>
+  lt_format(~ rate, decimals = 2) |>
+  lt_color(~ rate, c("white", "#fc8d59"))
+```
+
+Use `domain` to fix the scale instead, for example to compare several columns on
+one shared scale, or to keep the colors stable when the data change. Values
+outside the domain get the end colors. A diverging palette with a midpoint
+usually suits values that have a meaningful zero:
+
+```{r}
+m = data.frame(a = c(-2, 0, 2), b = c(-1, 1, 3))
+lt(m) |> lt_color(~ a + b, c("steelblue", "white", "tomato"), domain = c(-3, 3))
+```
+
+The text color is picked automatically, black or white, whichever has more
+contrast with the cell background. So a palette that ends in a dark color needs
+no extra work, and the high values below get white text:
+
+```{r}
+lt(d) |>
+  lt_format(~ rate, decimals = 2) |>
+  lt_color(~ rate, c("white", "navy"))
+```
+
+Set `contrast = FALSE` to leave the text color alone and style it yourself with
+`lt_style()`. Missing values are not colored.
+
+### Making a heatmap
+
+Put many columns on one shared `domain`, and the table becomes a heatmap. The
+`AirPassengers` series holds monthly totals of airline passengers from 1949 to
+1960. `lt()` lays a monthly series out with one row per year and one column per
+month, which shows two patterns at a glance: the summer peak in every row, and
+the growth from the top row to the bottom one. A shared domain is the key,
+because each cell is then shaded against the whole table rather than its own
+column:
+
+```{r}
+lt(AirPassengers) |>
+  lt_header("Airline Passengers", "Monthly totals, in thousands") |>
+  lt_color(
+    ~ . != "Year", c("#ffffcc", "#fd8d3c", "#800026"),
+    domain = range(AirPassengers)
+  )
+```
+
+Without the `domain`, each month would be scaled to its own range, and the
+growth over the years would vanish from the picture. A palette with three or
+more colors, such as this yellow-orange-red one, keeps the middle of the range
+distinguishable.
+
+## Rules for the whole table {#sec:style-css}
+
+`lt_css()` is the home for everything that is not a one-off. It attaches CSS that
+is emitted after the built-in stylesheet, so your rules win ties.
+
+A **named** argument is an inline rule: the name is a selector, the value is
+either a CSS string or a list of properties. Rules apply to this table only, so
+another table on the page can reuse the class name `.good` for something else.
+In a list, property names can be written in camelCase as in `lt_style()`.
+
+```{r}
+lt(head(trees, 5)) |>
+  lt_style(~ Volume, test = "v => v >= 16", class = "good") |>
+  lt_css(
+    .good = list(color = "darkgreen", fontWeight = "bold"),
+    "tbody tr:hover" = "background: #f4f8ff",
+    "th" = "text-transform: uppercase; font-size: .8em"
+  )
+```
+
+An **unnamed** argument is a stylesheet: a path or a URL. Use it when the rules
+live in a file you maintain, such as a house style shared by every table in a
+report. Paths stay as written, so a relative one remains portable.
+
+```r
+lt(d) |> lt_css("company-tables.css")
+```
+
+If a page holds many tables with the same `lt_css()`, the stylesheet is emitted
+once, not once per table.
+
+### The selectors worth knowing {#sec:style-selectors}
+
+Every part of a table has a class, so you can restyle anything without guessing
+at the structure. @tab:style-selectors lists the ones you will reach for most.
+
+:::: {.table #tab:style-selectors}
+::: caption
+[ ](#@tab:style-selectors) CSS selectors for the parts of an **lt** table.
+:::
+
+| Part | Selector |
+|:-----|:---------|
+| The table | `.lt-table` |
+| Title, subtitle | `.lt-title`, `.lt-subtitle` (inside `caption.lt-caption`) |
+| Column spanners | `.lt-spanner` |
+| Row group labels | `.lt-row-group` |
+| Indented stub cells | `.lt-indent` |
+| Summary rows | `.lt-summary` |
+| Footer rows | `.lt-footer`, `.lt-footnote`, `.lt-source-note` |
+| Footnote marks | `.lt-fnref` |
+| Right/center aligned cells | `.al-r`, `.al-c` |
+| Column type labels | `.lt-type` |
+::::
+
+The table is an ordinary HTML table, so `thead th`, `tbody td`, and
+`tr:nth-child(odd)` all work too.
+
+## Keep it on one table {#sec:wrap}
+
+Page-wide CSS is great until the page has two tables. `lt_wrap()` solves that by
+putting attributes on the `<div>` that wraps the table. Give it a `class`, and a
+stylesheet rule that begins with that class touches this table only.
+
+```{r, child = ex('css-wrap')}
+```
+
+The wrapper takes any HTML attribute, not only `class`. For example, an `id`
+gives a CSS rule (`#women { ... }`) something to select, and `style` sets
+properties on the wrapper directly:
+
+```{r}
+lt(head(women, 3)) |>
+  lt_wrap(id = "women", style = "background: aliceblue;")
+```
+
+Repeated calls accumulate classes instead of replacing them, so a helper
+function can add its own class without wiping the caller's.
+
+## Peek behind the format {#sec:style-raw}
+
+One last trick needs no code. **Alt-click** on a table to reveal the *raw* value
+behind every cell that was formatted: `0.0012` appears next to `0.001`, and an
+ISO timestamp next to its friendly date. **Alt-double-click** does the same for
+every table on the page. It is a cheap way to check that a format hides noise
+and not information.

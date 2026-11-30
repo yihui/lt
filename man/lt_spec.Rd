@@ -19,12 +19,13 @@ declarative ops (and any \code{\link[=lt_interactive]{lt_interactive()}} options
 JavaScript runtime expects. This is the payload the runtime consumes, so
 another widget can embed an lt table by shipping this spec (e.g.
 \code{xfun::tojson(lt_spec(x))}) and rendering it client-side on demand with
-\code{LT.render(container, spec)} (or \code{LT.buildHtml(spec)}). Styling from
-\code{\link[=lt_css]{lt_css()}} and CSS rules is dropped; attach the runtime assets separately
+\code{LT.render(container, spec)} (or \code{LT.buildHtml(spec)}). Stylesheets
+added by \code{\link[=lt_css]{lt_css()}} are dropped; attach the runtime assets separately
 (see \code{\link[=lt_dependency]{lt_dependency()}}).
 }
 \examples{
-spec = lt_spec(lt(head(mtcars)) |> lt_interactive())
+spec = lt(ToothGrowth[1:3, ]) |> lt_header("Guinea pigs") |> lt_spec()
 str(spec, max.level = 1)
-xfun::tojson(spec)  # ship this, then LT.render(container, spec) in the browser
+# ship this, then LT.render(container, spec) in the browser
+xfun::tojson(spec)
 }

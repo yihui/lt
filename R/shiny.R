@@ -24,8 +24,12 @@
 #' @return An `html_dependency` object.
 #' @export
 #' @examples
-#' if (requireNamespace('htmltools', quietly = TRUE))
-#'   lt_dependency(interactive = TRUE)
+#' if (requireNamespace("htmltools", quietly = TRUE)) {
+#'   # the core runtime only
+#'   lt_dependency()
+#'   # with interactivity and inline plots
+#'   lt_dependency(interactive = TRUE, plot = TRUE)
+#' }
 lt_dependency = function(
   interactive = FALSE, plot = FALSE, shiny = FALSE, input = FALSE
 )
@@ -42,7 +46,7 @@ lt_dependency = function(
     ),
     script = c(
       if (plot) 'lt-plot.js', 'lt.js',
-      if (interactive) 'lt-interactive.js', if (shiny) 'lt-binding.js',
+      if (interactive) c('lt-query.js', 'lt-server.js', 'lt-export.js', 'lt-interactive.js'), if (shiny) 'lt-binding.js',
       if (input) 'lt-input.js'
     )
   )
@@ -83,17 +87,21 @@ lt_dependency = function(
 #' @export
 #' @examples
 #' if (interactive()) {
-#' library(shiny)
-#' ui = fluidPage(
-#'   lt_output("tbl"),
-#'   lt_input("m", head(mtcars[, 1:3]), "Edit the cells:"),
-#'   verbatimTextOutput("out")
-#' )
-#' server = function(input, output) {
-#'   output$tbl = render_lt(lt(head(mtcars)) |> lt_header("Motor Trend"))
-#'   output$out = renderPrint(input$m)
-#' }
-#' shinyApp(ui, server)
+#'   library(shiny)
+#'   d = ToothGrowth[1:6, ]
+#'   ui = fluidPage(
+#'     lt_output("tbl"),
+#'     # an editable table; only some columns can be edited
+#'     lt_input("m", d, "Edit the cells:", columns = ~ len + dose),
+#'     actionButton("reset", "Reset"),
+#'     verbatimTextOutput("out")
+#'   )
+#'   server = function(input, output, session) {
+#'     output$tbl = render_lt(lt(d) |> lt_header("Tooth Growth"))
+#'     output$out = renderPrint(input$m)  # the edited data frame
+#'     observeEvent(input$reset, lt_update(session, "m", d))
+#'   }
+#'   shinyApp(ui, server)
 #' }
 # Ship the graphics and interactivity modules too: render_lt()'s spec is built
 # at render time, so the UI can't know whether it has a plot cell or
@@ -116,6 +124,12 @@ render_lt = function(expr, env = parent.frame(), quoted = FALSE) {
       if (is_url(p) || !xfun::is_abs_path(p)) list(href = p)
       else list(content = xfun::file_string(p))
     })
+    # server-mode rows are served by the session, at a URL unique to it
+    if (!is.null(S <- attr(result, 'server'))) result$interactive$data_url =
+      shinysession$registerDataObj(paste0('lt-', name), S, function(S, req) {
+        r = server_reply(S, rawToChar(req$rook.input$read()))
+        shiny::httpResponse(r$`status code` %||% 200L, r$`content-type`, r$payload)
+      })
     list(spec = with_col_order(result))
   }, lt_output)
 }

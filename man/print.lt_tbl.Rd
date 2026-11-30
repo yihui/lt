@@ -18,5 +18,5 @@
 Print an \code{lt_tbl} (opens in the viewer or browser)
 }
 \examples{
-print(lt(head(mtcars)))
+print(lt(ToothGrowth[1:3, ]))
 }

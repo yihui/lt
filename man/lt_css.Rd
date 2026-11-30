@@ -12,13 +12,14 @@ lt_css(x, ...)
 \item{...}{Unnamed arguments are stylesheet paths or URLs. A bare
 filename (no directory component) that does not exist in the working
 directory is resolved against the stylesheets shipped with lt, so
-e.g. \code{lt_css(x, "lt-gt.css")} uses the bundled gt-like theme.
+e.g. \code{lt_css(x, "lt-plot.css")} adds the stylesheet for inline plots.
 
-Named arguments define inline CSS rules scoped to \code{.lt-table}. Names
-are selectors (e.g., \code{.na}, \code{td.highlight}) and values are either a
+Named arguments define inline CSS rules that apply to this table only (other
+tables on the page are unaffected). Names
+are selectors (e.g., \code{.high}, \code{td.highlight}) and values are either a
 CSS string or a named list of properties:
-\code{lt_css(x, .na = "background: #eee")} or
-\code{lt_css(x, .na = list(background = "#eee"))}. The selectors and rules can
+\code{lt_css(x, .high = "background: #eee")} or
+\code{lt_css(x, .high = list(background = "#eee"))}. The selectors and rules can
 also be given as a single \code{list(selectors, rules)} of two parallel vectors
 (see \code{\link[=lt_label]{lt_label()}}).}
 }
@@ -27,11 +28,15 @@ also be given as a single \code{list(selectors, rules)} of two parallel vectors
 }
 \description{
 Add user-supplied stylesheets or inline rules that render after the
-built-in CSS, so rules can override the defaults.
+built-in CSS, so rules can override the defaults. Inline rules are scoped to
+the table; stylesheets are page-wide, as usual.
 }
 \examples{
-tbl = lt(head(mtcars))
-tbl |>
-  lt_style("mpg", test = "v => v > 20", class = "high") |>
-  lt_css(.high = list(background = "#cfc", fontWeight = "bold"))
+d = trees[1:4, ]
+# rules for this table only: a selector and a CSS string or list
+lt(d) |>
+  lt_style(~ Girth, test = "v => v > 8.5", class = "high") |>
+  lt_css(.high = list(background = "#cfc", fontWeight = "bold"), td = "color: #06c")
+# a stylesheet (here one shipped with lt)
+lt(d) |> lt_css("lt-plot.css")
 }

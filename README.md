@@ -5,8 +5,10 @@
 [![R-CMD-check](https://github.com/yihui/lt/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/yihui/lt/actions/workflows/R-CMD-check.yaml)
 [![CRAN release](https://www.r-pkg.org/badges/version/lt)](https://cran.r-project.org/package=lt)
 [![lt on r-universe](https://yihui.r-universe.dev/badges/lt)](https://yihui.r-universe.dev/lt)
-[![lt.min.js size](https://img.badgesize.io/https://cdn.jsdelivr.net/npm/@xiee/utils/js/lt.min.js?compression=gzip&label=lt.min.js%20gzip)](https://cdn.jsdelivr.net/npm/@xiee/utils/js/lt.min.js)
 [![Build site](https://github.com/yihui/lt/actions/workflows/litedown-site.yml/badge.svg)](https://github.com/yihui/lt/actions/workflows/litedown-site.yml)
+[![lt.min.js size](https://img.badgesize.io/https://cdn.jsdelivr.net/npm/@xiee/utils/js/lt.min.js?compression=gzip&label=lt.min.js%20gzip)](https://cdn.jsdelivr.net/npm/@xiee/utils/js/)
+[![lt-interactive.min.js size](https://img.badgesize.io/https://cdn.jsdelivr.net/npm/@xiee/utils/js/lt-interactive.min.js?compression=gzip&label=lt-interactive.min.js%20gzip)](https://cdn.jsdelivr.net/npm/@xiee/utils/js/)
+[![lt-plot.min.js size](https://img.badgesize.io/https://cdn.jsdelivr.net/npm/@xiee/utils/js/lt-plot.min.js?compression=gzip&label=lt-plot.min.js%20gzip)](https://cdn.jsdelivr.net/npm/@xiee/utils/js/)
 
 <!-- badges: end -->
 
@@ -14,22 +16,33 @@ Lightweight tables for R, inspired by [**gt**](https://gt.rstudio.com) and
 [**DT**](https://github.com/rstudio/DT).
 
 **lt** provides a small grammar of tables that covers the structure most reports
-need — titles, column spanners, row groups, footnotes, and number formatting —
-without the heavy dependency stack. It targets HTML only (no LaTeX or RTF),
-which keeps the implementation minimal: the entire runtime is a single, tiny
-vanilla-JS file (see the size badge above).
+need — titles, column spanners, row groups, footnotes, and number formatting.
+See the package site at <https://pkg.yihui.org/lt/> for documentation.
 
-Tables can also hold inline plots (`lt_errorbar()`, `lt_sparkline()`,
-`lt_dotplot()`) and be made interactive — sorting, searching, per-column
-filtering, pagination, resizable columns, column hiding, expandable row detail,
-and CSV download — with `lt_interactive()`.
+- **Light.** Only one dependency, **xfun**. **gt** pulls in 54 other packages,
+  several of which contain C/C++ code that is compiled when installed from
+  source (e.g., **sass**, **V8**, **xml2**, **fs**, **curl**), and some need
+  system libraries. The browser runtime of **lt** is tiny, and extras load only
+  on pages that use them.
 
-Both inline plots and interactivity live in separate extensions on top of the
-core runtime (`lt-plot.js` and `lt-interactive.js`), each loaded only for the
-tables that use it. A plain static table pulls in neither, so it stays as light
-as ever.
+- **Interactive in one call.** `lt_interactive()` adds sorting, search, column
+  filters, pagination, resizable and hideable columns, expandable row detail,
+  and CSV/RTF download.
 
-[![An lt cheat table demonstrating the package's functions.](https://pkg.yihui.org/lt/examples/01-lt.png)](https://pkg.yihui.org/lt/examples/01-lt.html)
+- **Plots inside cells.** Error bars, sparklines, and dot plots sit right in the
+  table with `lt_errorbar()`, `lt_sparkline()`, and `lt_dotplot()`.
+
+- **Export.** `lt_export()` saves tables as HTML, PDF, PNG, CSV, or RTF.
+
+- **Easy migration.** If you know **gt**, the grammar is the same, so moving over
+  is a function-by-function mapping.
+
+
+[![An lt cheat table for static tables.](https://pkg.yihui.org/lt/examples/01-lt-static.png)](https://pkg.yihui.org/lt/examples/01-lt.html#sec:cheat-static)
+
+[![An lt cheat table for interactive tables.](https://pkg.yihui.org/lt/examples/01-lt-interactive.png)](https://pkg.yihui.org/lt/examples/01-lt.html#sec:cheat-interactive)
+
+[![An lt cheat table for inline plots.](https://pkg.yihui.org/lt/examples/01-lt-plots.png)](https://pkg.yihui.org/lt/examples/01-lt.html#sec:cheat-plots)
 
 ## Installation
 
@@ -41,102 +54,17 @@ install.packages("lt")
 install.packages("lt", repos = "https://yihui.r-universe.dev")
 ```
 
-You may also play with the package at <https://pkg.yihui.org/lt/playground/>
-without installing it.
+You may also play with the package in [the
+playground](https://pkg.yihui.org/lt/playground/) without installing it.
 
 ## Functions
 
 `lt()` creates a table object from a data frame. The `lt_*()` functions build
-on it via the pipe. See <https://pkg.yihui.org/lt/examples/01-lt#sec:cheatsheet>
-for a "cheat table" as an overview of these functions.
-
-**Structure**
-
-- `lt_header()` — title and optional subtitle above the table.
-- `lt_spanner()` — column-spanner label spanning a group of columns; or
-  auto-infer spanners from column name prefixes.
-- `lt_group()` — partition rows into labeled groups (rowspan or full-width
-  separator style), either by column values or manual row indices.
-
-**Content & labels**
-
-- `lt_label()` — override column header labels.
-- `lt_footnote()` — attach a numbered footnote to any region (title, subtitle,
-  column, spanner, group, or body cells).
-- `lt_note()` — append a plain unnumbered note below the table.
-- `lt_html()` — render selected columns' cells as raw HTML instead of escaping
-  them. For raw HTML in text (title, labels, footnotes, ...), wrap the text in
-  `I()` in the corresponding function.
-
-**Formatting**
-
-- `lt_format()` — numeric formatting: decimal places, thousand separators,
-  prefix/suffix, percentage, scientific notation, etc.
-- `lt_date()` — date/datetime formatting using the browser locale.
-- `lt_sub()` — substitute specific values (e.g., replace `0` with `"—"` or
-  `NA` with `"n/a"`).
-- `lt_merge()` — merge several columns into one using a sprintf-style pattern.
-- `lt_indent()` — indent selected rows (useful for hierarchical row labels).
-
-**Inline plots**
-
-Drawn as SVG in the browser from the numbers alone — nothing but the data
-travels to the client, and an interactive table draws only the visible rows.
-
-- `lt_errorbar()` — a point estimate with lower/upper bounds on a scale shared
-  across rows (a forest plot of effect sizes); several series can stack in one
-  cell, with a colored legend and optional reference line and axis.
-- `lt_sparkline()` — a per-row line or bar chart, from a list-column or several
-  numeric columns read across the row.
-- `lt_dotplot()` — one dot per column on a shared scale, optionally colored with
-  a legend and staggered onto separate tracks so near-equal values do not
-  overlap.
-
-By default a plot draws into the first value column's cells; `lt_errorbar()` and
-`lt_dotplot()` also take `into=` to name a dedicated column to draw into
-(created when it does not exist), keeping the value columns visible as text.
-
-**Appearance**
-
-- `lt_align()` — set column alignment (left / center / right).
-- `lt_width()` — set column widths.
-- `lt_style()` — apply CSS classes or inline styles to cells, conditionally or
-  unconditionally.
-- `lt_css()` — attach an external CSS file or URL to the table.
-- `lt_wrap()` — set HTML attributes (`class`, `style`, `id`, ...) on the table's
-  container, e.g. to scope custom CSS to one table or give it a fixed width.
-
-**Column order & visibility**
-
-- `lt_move()` — reorder columns.
-- `lt_hide()` — hide columns from the rendered table (still shipped in the
-  data, so an interactive row detail can surface them).
-
-**Interactivity**
-
-- `lt_interactive()` — opt a table into client-side sorting, a search box,
-  per-column filters (text, dropdown, range slider, or checklist), pagination,
-  resizable columns, column hiding, expandable row detail (drill-down), and CSV
-  download of the current view. Features are handled by a small JavaScript
-  extension loaded only for interactive tables.
-
-**Export**
-
-- `lt_export()` — save a table to a file: `.html` (optionally baking a static
-  `<table>` that needs no JavaScript to view), `.pdf`, or `.png` (rendered via a
-  headless Chromium browser).
-
-**Shiny**
-
-- `lt_output()` / `render_lt()` — Shiny UI and server bindings.
-- `lt_input()` / `lt_update()` — an editable table as a Shiny input.
-
-**Embedding**
-
-- `lt_spec()` — extract a table's render-ready spec (data plus ops), to ship to
-  the browser and render client-side with `LT.render()`.
-- `lt_dependency()` — the `htmlDependency` bundling lt's runtime assets, for
-  embedding lt tables in other HTML output (e.g. an htmlwidget).
+on it via the pipe. See [the
+manual](https://pkg.yihui.org/lt/manual.html) for all functions, grouped by
+task. [The "cheat tables"](https://pkg.yihui.org/lt/examples/01-lt.html#sec:cheatsheet)
+give a visual overview, and [the book](https://pkg.yihui.org/lt/book/) is a
+guided tour.
 
 ## Examples
 
@@ -201,10 +129,10 @@ LT.build({
 `LT.build()` renders the table in place of the calling `<script>` tag. One
 `lt.js` inclusion handles any number of tables on the page.
 
-You can find more examples at <https://pkg.yihui.org/lt/examples.html>. If you
-are coming from **gt**, see the migration guide at
-<https://pkg.yihui.org/lt/examples/03-gt.html> for a function-by-function mapping and
-notes on where **lt** differs.
+You can find [more examples](https://pkg.yihui.org/lt/examples.html). If you
+are coming from **gt**, see the
+[migration guide](https://pkg.yihui.org/lt/book/#chp:gt) for a
+function-by-function mapping and notes on where **lt** differs.
 
 ## Acknowledgements
 

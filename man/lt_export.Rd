@@ -70,9 +70,11 @@ The \code{output} path, or (when \code{output} is \code{NA}) the HTML as a strin
 }
 \description{
 Save a table to disk. The output format is chosen from the file extension
-of \code{output}: \code{.html} writes an HTML table, \code{.pdf} writes a vector PDF, and
-any other extension writes a PNG. PDF and PNG are produced by rendering the
-table in a headless Chromium browser (via \code{\link[xfun:browser_print]{xfun::browser_print()}}).
+of \code{output}: \code{.html} writes an HTML table, \code{.pdf} writes a vector PDF, \code{.csv}
+and \code{.rtf} write the table's text (all rows, with the title, column spanners,
+and notes in RTF; this needs Node.js or a Chromium-based browser), and any
+other extension writes a PNG. PDF and PNG are produced by rendering the table in a headless Chromium
+browser (via \code{\link[xfun:browser_print]{xfun::browser_print()}}).
 }
 \details{
 For \code{.html} output, \code{method} controls how the \verb{<table>} is produced:
@@ -95,23 +97,30 @@ HTML but cannot run JavaScript (e.g., GitHub Flavored Markdown).
 }
 
 \examples{
-tbl = lt(head(mtcars))
+tbl = lt(ToothGrowth[1:3, ]) |> lt_header("Guinea pigs")
 
 # HTML with the JavaScript spec (table built by lt.js when viewed)
-f1 = tempfile(fileext = '.html')
-lt_export(tbl, f1, method = 'raw')  # file output
+f1 = tempfile(fileext = ".html")
+lt_export(tbl, f1, method = "raw")
 
-# Bake a static <table> (needs Node.js or a headless browser).
+# a static <table> (needs Node.js or a headless browser), returned as a
+# string: just the fragment, without the lt.css stylesheet, pretty-printed
 if (lt:::can_bake())
-  lt_export(tbl, NA, method = 'auto', fragment = TRUE, css = FALSE, tidy = TRUE)
+  lt_export(tbl, NA, fragment = TRUE, css = FALSE, tidy = TRUE)
 
-# PDF / PNG are rendered in a headless browser and cropped to the table.
-f2 = tempfile(fileext = '.pdf')
-f3 = tempfile(fileext = '.png')
+# PDF and PNG are rendered in a headless browser and cropped to the table
+f2 = tempfile(fileext = ".pdf")
+f3 = tempfile(fileext = ".png")
 if (lt:::has_browser(pdf = TRUE)) {
   lt_export(tbl, f2)
-  lt_export(tbl, f3, width = 400)
+  # the table's width in pixels, more padding, no cropping
+  lt_export(tbl, f3, width = 400, padding = c(16, 24))
+  lt_export(tbl, f3, crop = FALSE)
 }
 
-unlink(c(f1, f2, f3))
+# the table's text as CSV or RTF
+f4 = tempfile(fileext = ".rtf")
+if (lt:::has_node()) lt_export(tbl, f4)
+
+unlink(c(f1, f2, f3, f4))
 }

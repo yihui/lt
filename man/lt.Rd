@@ -3,11 +3,14 @@
 \name{lt}
 \alias{lt}
 \alias{lt.default}
+\alias{lt.ts}
 \title{Create a table specification}
 \usage{
 lt(data, ...)
 
-\method{lt}{default}(data, auto_format = TRUE, auto_label = TRUE, ...)
+\method{lt}{default}(data, auto_format = TRUE, auto_label = TRUE, show_types = FALSE, ...)
+
+\method{lt}{ts}(data, wide = NCOL(data) == 1 && frequency(data) \%in\% c(4, 12), ...)
 }
 \arguments{
 \item{data}{A data frame (or anything coercible to one).}
@@ -15,13 +18,25 @@ lt(data, ...)
 \item{...}{Arguments passed to methods.}
 
 \item{auto_format}{Whether to automatically format numeric columns (rounding,
-thousand separators, percentage detection). Set to \code{FALSE} to disable
+thousand separators, percentage detection) and date/time columns (as
+\code{YYYY-MM-DD} or \verb{YYYY-MM-DD HH:MM:SS}). Set to \code{FALSE} to disable
 for the whole table; use \code{\link[=lt_format]{lt_format()}} on specific columns to disable
 selectively.}
 
 \item{auto_label}{Whether to automatically clean column names for display
 by replacing separators (\code{.} and \verb{_}) with spaces. Set to \code{FALSE} to
 show raw column names.}
+
+\item{show_types}{Whether to tag each column with its type (e.g., \verb{<dbl>},
+\verb{<chr>}, \verb{<fct>}, \verb{<date>}) under the column labels, like the types
+printed under a tibble's column names. In an interactive table (see
+\code{\link[=lt_interactive]{lt_interactive()}}), the filter controls follow the tags.}
+
+\item{wide}{For a time series (class \code{ts}), whether to lay a single monthly
+or quarterly series out with one row per year and one column per month or
+quarter. Otherwise, the table has a \code{Time} column and one column per
+series (\code{value} for a single series). The default is \code{TRUE} only for a
+single series with a frequency of 4 or 12.}
 }
 \value{
 A table object that can be piped into \verb{lt_*()} functions.
@@ -90,5 +105,22 @@ table. Use \code{options(lt.share_size = Inf)} to turn sharing off.
 }
 
 \examples{
-lt(head(mtcars[, 1:4]))
+d = data.frame(
+  total_sales = c(1234567.891, 98765.4321),
+  growth_pct = c(0.1234, 0.0567),
+  start = as.Date(c("2024-01-15", "2024-06-30"))
+)
+# numbers, percentages, and column names are cleaned up for display
+lt(d)
+# raw column names and values
+lt(d, auto_label = FALSE, auto_format = FALSE)
+# a type tag under each column label
+lt(d, show_types = TRUE)
+# a monthly time series: one row per year, one column per month
+lt(AirPassengers)
+# a quarterly series, as a Time and value table; multiple series get a
+# column each
+q = ts(c(10.2, 11.5, 9.8, 12.1, 13.4, 12.9), start = c(2023, 1), frequency = 4)
+lt(q, wide = FALSE)
+lt(cbind(sales = q, cost = q * 0.6))
 }

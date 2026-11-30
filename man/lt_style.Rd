@@ -24,7 +24,9 @@ lt_style(
 (predicate formulas such as \code{~ endsWith(., "_time")} are also allowed; see
 \code{\link[=lt_align]{lt_align()}}), or \code{NULL} for all.}
 
-\item{rows}{Integer vector of 1-based row indices (or \code{NULL} for all).}
+\item{rows}{Integer vector of 1-based row indices (or \code{NULL} for all). With
+\code{rows} but no \code{columns} or \code{test}, the CSS applies to the whole row (its
+\verb{<tr>}), and cells can still override it.}
 
 \item{test}{A JavaScript function as a string (e.g., \code{"v => v < 0"}) that
 receives the raw cell value and returns \code{true} to apply the style. When
@@ -54,10 +56,15 @@ When \code{test} is provided, styles are applied conditionally based on cell
 values (evaluated in JavaScript).
 }
 \examples{
-tbl = lt(head(mtcars))
-tbl |>
-  lt_style("mpg", rows = 1L, bold = TRUE, borderBottom = "2px solid red")
-tbl |>
-  lt_style("mpg", test = "v => v > 20", class = "high") |>
+d = trees[1:4, ]
+# inline styles on chosen rows and columns, plus any CSS property
+lt(d) |>
+  lt_style(~ Girth, rows = 1, bold = TRUE, italic = TRUE, color = "#06c") |>
+  lt_style(~ Height, bg = "#ffd", borderBottom = "2px solid red")
+# all cells, when columns is omitted
+lt(d) |> lt_style(color = "gray")
+# a JavaScript test picks the cells; a class keeps the rules in lt_css()
+lt(d) |>
+  lt_style(~ Girth, test = "v => v > 8.5", class = "high") |>
   lt_css(.high = list(background = "#cfc"))
 }

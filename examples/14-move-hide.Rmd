@@ -1,0 +1,12 @@
+---
+title: Moving and hiding columns
+---
+
+`lt_move()` reorders columns (`after = NULL` moves them to the front), and `lt_hide()` drops columns from view while their data stays in the table for anything that reads whole rows, such as an interactive row detail.
+
+```{r}
+library(lt)
+tbl = lt(penguins[1:3, ])
+tbl |> lt_move(~ sex + year, after = "species")
+tbl |> lt_hide(~ bill_len + bill_dep)
+```
