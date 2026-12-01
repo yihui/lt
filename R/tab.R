@@ -52,7 +52,7 @@ lt_spanner = function(x, label, columns, sep = '[._]') {
     return(x)
   }
   if (inherits(label, 'formula')) {
-    columns = f_cols(label)
+    columns = label
     label = deparse(label[[2]])
   }
   columns = f_cols(columns, x$data)
