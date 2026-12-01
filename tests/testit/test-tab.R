@@ -92,6 +92,12 @@ assert("lt_label() accepts a single named list or vector of labels", {
   (lt_label(x, a = "Alpha", b = "Beta")$ops %==% expected)
 })
 
+assert("lt_spanner() takes a predicate on the RHS of a label formula", {
+  s = function(...) lt_spanner(x, ...)$spanners
+  (s(S ~ startsWith(., "a")) %==% s("S", ~ a))
+  (s(S ~ a + b) %==% s("S", ~ a + b))
+})
+
 assert("lt_html() marks columns as raw HTML", {
   h = lt_html(x, ~ a + b)
   (h$html_cols %==% I(c("a", "b")))
