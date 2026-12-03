@@ -43,15 +43,7 @@ Use `lt_viewer()` to explore, and `lt_interactive()` to publish. The viewer
 packs in types and profiles for the explorer's benefit. In a report, a leaner
 table that says exactly what you mean usually reads better.
 
-## Sorting and search {#sec:search-sort}
-
-Sorting and search are the features readers reach for first. This example
-combines both, with the pager limited to five rows:
-
-```{r, child = ex('sort-search')}
-```
-
-### Sorting {#sec:sort}
+## Sorting {#sec:sort}
 
 Click a column header once to sort ascending, again for descending, and a third
 time to go back to the original order. Sorting uses the raw values, so numbers
@@ -62,15 +54,20 @@ When one sort is not enough, shift-click a second header. The table then sorts
 by the first column and breaks ties with the second, and each header shows its
 place in the order.
 
-You can also start the table already sorted. Give `sort` a character vector of
-column names, where a `-` prefix means descending, or a one-sided formula with
-the same rule (`~ supp + -len`, for instance):
+You can also start the table already sorted. Give `sort` a one-sided formula
+of column names, where a `-` prefix means descending:
 
-```{r}
-lt(ToothGrowth) |> lt_interactive(sort = c("supp", "-len"), search = FALSE, filter = FALSE, pager = 5)
+```{r, child = ex('sort-search')}
 ```
 
-### Search {#sec:search}
+You can also use a character vector of column names:
+
+```{r, eval = FALSE}
+lt(ToothGrowth) |>
+  lt_interactive(sort = c("supp", "-len"))
+```
+
+## Search {#sec:search}
 
 The search box looks for a term in every cell of every row, and keeps only the
 rows that match. Matching ignores case, so `adel` finds the Adelie rows.
