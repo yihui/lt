@@ -20,9 +20,8 @@ BugReports: https://github.com/yihui/lt/issues
 Depends: R (>= 4.1.0)
 Encoding: UTF-8
 Imports:
-    xfun (>= 0.62)
+    xfun (>= 0.63)
 Suggests:
-    chromote,
     htmltools,
     knitr,
     litedown,
@@ -33,3 +32,4 @@ Suggests:
 Roxygen: list(markdown = TRUE)
 Config/lt.js: 1.16.11
 Config/roxygen2/version: 8.1.1
+Remotes: yihui/xfun
