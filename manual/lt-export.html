@@ -163,7 +163,7 @@ HTML but cannot run JavaScript (e.g., GitHub Flavored Markdown).
 f1 = tempfile(fileext = &quot;.html&quot;)
 lt_export(tbl, f1, method = &quot;raw&quot;)
 </code></pre>
-<pre><code>#&gt; [1] &quot;/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T//RtmpcSFEoz/fileaa21d71d1be.html&quot;
+<pre><code>#&gt; [1] &quot;/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T//RtmpvVgO9r/filee3f5c5a10e7.html&quot;
 </code></pre>
 <pre><code class="language-r"># a static &lt;table class=&quot;desc-table&quot;&gt; (needs Node.js or a headless browser), returned as a
 # string: just the fragment, without the lt.css stylesheet, pretty-printed
@@ -213,13 +213,13 @@ if (lt:::has_browser(pdf = TRUE)) {
   lt_export(tbl, f3, crop = FALSE)
 }
 </code></pre>
-<pre><code>#&gt; [1] &quot;/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T//RtmpcSFEoz/fileaa233780fd9.png&quot;
+<pre><code>#&gt; [1] &quot;/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T//RtmpvVgO9r/filee3f469c99f6.png&quot;
 </code></pre>
 <pre><code class="language-r"># the table's text as CSV or RTF
 f4 = tempfile(fileext = &quot;.rtf&quot;)
 if (lt:::has_node()) lt_export(tbl, f4)
 </code></pre>
-<pre><code>#&gt; [1] &quot;/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T//RtmpcSFEoz/fileaa27750b906.rtf&quot;
+<pre><code>#&gt; [1] &quot;/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T//RtmpvVgO9r/filee3f185326b.rtf&quot;
 </code></pre>
 <pre><code class="language-r">unlink(c(f1, f2, f3, f4))
 </code></pre>
