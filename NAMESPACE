@@ -41,6 +41,7 @@ export(lt_viewer)
 export(lt_width)
 export(lt_wrap)
 export(render_lt)
+import(stats)
 importFrom(xfun,
   js,
   record_print

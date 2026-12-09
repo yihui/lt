@@ -32,4 +32,4 @@ Suggests:
     testit
 Roxygen: list(markdown = TRUE)
 Config/lt.js: 1.16.11
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
