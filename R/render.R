@@ -199,7 +199,7 @@ with_missing = function(x) {
 
 html_doc = function(body) c(
   '<!DOCTYPE html><html><head><meta charset="utf-8"><title>lt</title>',
-  '<style>body{font-family:Cambria,Georgia,"Noto Serif",serif;padding:1em}</style></head>',
+  '<style>body{font-family:Cambria,Georgia,"Noto Serif",serif;}</style></head>',
   '<body>', body, '</body></html>'
 )
 
@@ -265,7 +265,7 @@ print.lt_tbl = function(x, ...) {
 }
 
 # standalone page that fits the viewport: a tall table scrolls inside .lt-wrap
-# (2em = body padding) instead of giving the page a scrollbar
+# (2em = wrapper margins) instead of giving the page a scrollbar
 view_html = function(x, ...) sub(
   '</head>', '<style>body{margin:0}.lt-wrap{max-height:calc(100vh - 2em)}</style></head>',
   format(x, fragment = FALSE, ...), fixed = TRUE
