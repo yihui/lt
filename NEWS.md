@@ -62,6 +62,8 @@
 
 - In the JavaScript runtime, the `test` of a `style` op and the `detail` of `interactive` may be given as function source strings (e.g., `"v => v > 3"`), so a spec can be plain JSON. `lt_style(test = )` now ships its function this way.
 
+- In Shiny, an error in the render expression of `lt_output()` (e.g., from `validate()`) now replaces the table with the error message, instead of being only logged to the browser console while the previous table stayed on screen.
+
 # CHANGES IN lt VERSION 0.5
 
 - Added `lt_interactive()` to make a table interactive in the browser: click-to-sort headers, a search box, per-column filters (plain, or typed dropdown/range/checklist widgets), pagination, column resizing, a column-visibility menu, expandable row detail, and a CSV download of the current view. Everything runs client-side via an extension loaded only for opted-in tables, and sorting and filtering stay within each row group or subtree.
