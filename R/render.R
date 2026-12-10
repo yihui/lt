@@ -257,16 +257,16 @@ format.lt_tbl = function(x, fragment = TRUE, inline_assets = TRUE, assets = TRUE
 #' @examples
 #' print(lt(ToothGrowth[1:3, ]))
 print.lt_tbl = function(x, ...) {
-  # assets live under the reserved `_lt/` path (other paths are left for the
-  # working dir) and are read from disk per request: edits show on refresh
-  op = options(lt.assets_url = '_lt/')
-  html = tryCatch(view_html(x, inline_assets = FALSE, ...), finally = options(op))
-  xfun::new_app('lt', function(path, ...) {
-    f = if (grepl('^_lt/', path)) asset_path(basename(path))
-    if (length(f) && file.exists(f))
-      list(file = f, `content-type` = xfun::mime_type(f))
-    else list(payload = html)
-  })
+  # TODO: use 'assets' arg of html_view() when available (xfun >= 0.64)
+  view = xfun::html_view
+  if (has_assets <- 'assets' %in% names(formals(view))) {
+    op = options(lt.assets_url = '_lt/')
+    on.exit(options(op))
+  }
+  html = view_html(x, inline_assets = !has_assets, ...)
+  args = list(html, name = 'lt')
+  if (has_assets) args$assets = c('_lt/' = pkg_file('www'))
+  do.call(view, args)
   invisible(x)
 }
 
