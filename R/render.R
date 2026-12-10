@@ -649,6 +649,8 @@ lt_export = function(
     x$css[i] = xfun::normalize_path(p[i])
 
   html = format(x, fragment = FALSE)
+  # Remove extra margin around the table
+  html = sub('</body>', '<style>.lt-wrap{margin:0}</style></body>', html, fixed = TRUE)
   is_pdf = tolower(xfun::file_ext(output)) == 'pdf'
   # PNG cropping needs magick to trim Chromium's screenshot (its size is the
   # window size, which can't shrink below Chromium's minimums). PDF cropping
