@@ -22,8 +22,9 @@ $(document).ready(() => {
       if (!data) { el.innerHTML = ''; return; }
       ensureCss(data.spec && data.spec.css);
       LT.render(el, data.spec);
-    },
-    renderError: (el, err) => { console.error('lt:', err.message); }
+    }
+    // renderError is inherited from Shiny's default, so errors (e.g. from
+    // validate()) replace the table with the message instead of leaving a stale one
   });
   Shiny.outputBindings.register(binding, 'lt');
 });
