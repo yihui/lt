@@ -257,10 +257,16 @@ format.lt_tbl = function(x, fragment = TRUE, inline_assets = TRUE, assets = TRUE
 #' @examples
 #' print(lt(ToothGrowth[1:3, ]))
 print.lt_tbl = function(x, ...) {
-  op = options(lt.assets_url = '_lt/')
-  on.exit(options(op))
-  html = view_html(x, inline_assets = FALSE, ...)
-  xfun::html_view(html, name = 'lt', assets = c('_lt/' = pkg_file('www')))
+  # TODO: use 'assets' arg of html_view() when available (xfun >= 0.64)
+  view = xfun::html_view
+  if (has_assets <- 'assets' %in% names(formals(view))) {
+    op = options(lt.assets_url = '_lt/')
+    on.exit(options(op))
+  }
+  html = view_html(x, inline_assets = !has_assets, ...)
+  args = list(html, name = 'lt')
+  if (has_assets) args$assets = c('_lt/' = pkg_file('www'))
+  do.call(view, args)
   invisible(x)
 }
 
