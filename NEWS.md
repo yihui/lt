@@ -1,7 +1,5 @@
 # CHANGES IN lt VERSION 0.6
 
-- In Shiny, an error in the render expression of `lt_output()` (e.g., from `validate()`) now replaces the table with the error message, instead of being only logged to the browser console while the previous table stayed on screen.
-
 - New book at <https://pkg.yihui.org/lt/book/> covering every feature, from the first table to Shiny, export, and the JavaScript runtime. The long examples `01-lt`, `02-lt-js`, and `03-gt` are now short overviews that point to it, and new one-feature examples cover the functions one at a time.
 
 - `lt()` gains a method for time series (`ts`): a single monthly or quarterly series becomes a table with one row per year and one column per month or quarter (`wide = FALSE` gives a `Time` and `value` table instead), and a multiple series gets a `Time` column, which the default method dropped.
@@ -63,6 +61,8 @@
 - `lt_spanner()` no longer fails when the right-hand side of a label formula is a predicate, e.g., `lt_spanner(Time ~ endsWith(., "_time"))` (thanks, @algoria-contributions, #75).
 
 - In the JavaScript runtime, the `test` of a `style` op and the `detail` of `interactive` may be given as function source strings (e.g., `"v => v > 3"`), so a spec can be plain JSON. `lt_style(test = )` now ships its function this way.
+
+- In Shiny, an error in the render expression of `lt_output()` (e.g., from `validate()`) now replaces the table with the error message, instead of being only logged to the browser console while the previous table stayed on screen.
 
 # CHANGES IN lt VERSION 0.5
 
