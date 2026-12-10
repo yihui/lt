@@ -135,6 +135,9 @@
 <li>
 <p>In the JavaScript runtime, the <code>test</code> of a <code>style</code> op and the <code>detail</code> of <code>interactive</code> may be given as function source strings (e.g., <code>&quot;v =&gt; v &gt; 3&quot;</code>), so a spec can be plain JSON. <code>lt_style(test = )</code> now ships its function this way.</p>
 </li>
+<li>
+<p>In Shiny, an error in the render expression of <code>lt_output()</code> (e.g., from <code>validate()</code>) now replaces the table with the error message, instead of being only logged to the browser console while the previous table stayed on screen.</p>
+</li>
 </ul>
 <h2 id="sec:lt-0-5" class="unnumbered">lt 0.5</h2>
 <ul>
