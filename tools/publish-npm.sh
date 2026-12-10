@@ -2,19 +2,17 @@
 #
 # Publish lt's JS/CSS assets to npm via the lite.js (@xiee/utils) repo.
 #
-# Steps (mirrors the "Publish lt to npm" section of AGENTS.md):
-#   1. Ensure ../lite.js exists (clone it if missing); pull --rebase first, so
-#      the sync happens on a clean tree before any asset is copied in.
-#   2. Copy lt's assets from inst/www into lite.js.
-#   3. In lite.js: pick the next unused patch version, bump package.json,
-#      commit, tag, and push (branch + the new tag only).
-#   4. Update this package's Config/lt.js version in DESCRIPTION to match.
-#
+# Usage: publish-npm.sh [-s]
+# Sync and commit assets in ../lite.js, then run its release.sh and pin the
+# released version in DESCRIPTION. -s skips the release and pin.
 # Run from anywhere; paths are resolved relative to this script.
-# Never deletes or overrides an existing remote tag: the version is bumped
-# until an unused tag is found.
 
 set -euo pipefail
+
+sync_only=
+if [ "${1:-}" = "-s" ]; then
+  sync_only=1
+fi
 
 # Files under inst/www that are not published to lite.js.
 EXCLUDE=(lt-binding.js)
@@ -40,57 +38,40 @@ is_excluded() {
   for x in "${EXCLUDE[@]}"; do [ "$name" = "$x" ] && return 0; done
   return 1
 }
+assets=()
 for path in "$WWW"/*; do
   [ -f "$path" ] || continue
   name=$(basename "$path")
   is_excluded "$name" && continue
   case "$name" in
-    *.js)  cp "$path" "$LITE_DIR/js/$name" ;;
-    *.css) cp "$path" "$LITE_DIR/css/$name" ;;
+    *.js)  dest="js/$name" ;;
+    *.css) dest="css/$name" ;;
+    *) continue ;;
   esac
+  assets+=("$dest")
 done
 
-# Nothing to publish if the assets are unchanged.
-if git diff --quiet; then
-  echo "No asset changes; lite.js is already up to date. Nothing to publish."
+if [ "${#assets[@]}" -gt 0 ]; then
+  for dest in "${assets[@]}"; do
+    cp "$WWW/${dest##*/}" "$dest"
+  done
+fi
+if [ "${#assets[@]}" -gt 0 ]; then
+  git add -- "${assets[@]}"
+fi
+if ! git diff --cached --quiet; then
+  git commit -m "Sync lt assets"
+else
+  echo "No asset changes; lite.js is already up to date."
+fi
+
+if [ -n "$sync_only" ]; then
+  echo "Sync complete; release skipped."
   exit 0
 fi
 
-# 3b. Pick the next version whose tag does not already exist (local or remote).
-# Align local tags with the remote first (--force, since a diverged local tag
-# would otherwise make `git fetch --tags` fail and abort under `set -e`), so the
-# latest-tag scan below sees the authoritative set.
-git fetch --tags --force --quiet
-tag_exists() { git rev-parse -q --verify "refs/tags/$1" >/dev/null; }
-
-latest=$(git tag | sort -V | tail -1)        # e.g. v1.14.86
-base=${latest#v}                             # strip leading v
-major=${base%%.*}
-rest=${base#*.}
-minor=${rest%%.*}
-patch=${rest##*.}
-
-while :; do
-  patch=$((patch + 1))
-  new="$major.$minor.$patch"
-  if ! tag_exists "v$new" && ! git ls-remote --tags origin "v$new" | grep -q .; then
-    break
-  fi
-  echo "Tag v$new already exists; bumping further."
-done
-
-echo "Publishing @xiee/utils v$new"
-
-# 3c. Bump package.json, commit, tag, push (branch + the single new tag only).
-perl -i -pe "s/\"version\": \"[^\"]+\"/\"version\": \"$new\"/ if \$. < 10 && /\"version\"/" package.json
-
-git add js css package.json
-git commit -m "Bump to $new (lt assets)"
-git tag "v$new"
-git push
-git push origin "v$new"
-
-# 4. Pin lt to the newly published version.
+./release.sh
+new=$(node -p "require('./package.json').version")
 cd "$LT_DIR"
 perl -i -pe "s/^Config\/lt\.js:.*/Config\/lt.js: $new/" DESCRIPTION
 
