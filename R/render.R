@@ -491,6 +491,10 @@ with_temp_html = function(html, fun) {
   fun(f)
 }
 
+sans_margin = function(html) sub(
+  '</body>', '<style>.lt-wrap{margin:0}</style></body>', html, fixed = TRUE
+)
+
 # Layout CSS shared by measure and render passes: zero page margins so the
 # table sits flush top-left, add crop padding, set body width. Both passes MUST
 # use identical layout so pass-1 size matches pass 2. `pad` is c(vertical,
@@ -502,7 +506,8 @@ crop_layout = function(pad, width = NULL) sprintf(paste0(
 ), pad[1L], pad[2L], if (is.null(width)) 'max-content' else
   if (is.character(width)) width else paste0(width, 'px'))
 
-# Measure the rendered table's full pixel size (including crop padding).
+# Measure the rendered table's full pixel size without wrapper margins
+# (including crop padding).
 # Chromium runs lt.js, so the box is known only after JS builds the table:
 # inject a load handler that stamps body.scrollWidth/scrollHeight onto <body>
 # as data attributes, dump the DOM, parse them back. Body scroll size, not the
@@ -510,6 +515,7 @@ crop_layout = function(pad, width = NULL) sprintf(paste0(
 # spacing) extend past its border-box; the table box alone undercounts height
 # and spills the PDF onto a second page. Returns integer c(width, height).
 lt_measure = function(html, pad, width = NULL, browser = NULL) {
+  html = sans_margin(html)
   inject = paste0(
     '<style>', crop_layout(pad, width), '</style>',
     '<script>addEventListener("load",function(){',
@@ -649,8 +655,6 @@ lt_export = function(
     x$css[i] = xfun::normalize_path(p[i])
 
   html = format(x, fragment = FALSE)
-  # Remove extra margin around the table
-  html = sub('</body>', '<style>.lt-wrap{margin:0}</style></body>', html, fixed = TRUE)
   is_pdf = tolower(xfun::file_ext(output)) == 'pdf'
   # PNG cropping needs magick to trim Chromium's screenshot (its size is the
   # window size, which can't shrink below Chromium's minimums). PDF cropping
@@ -668,6 +672,7 @@ lt_export = function(
     w = if (is.numeric(width)) width else d[1L]; h = d[2L]
     layout = crop_layout(pad, w)
   }
+  html = sans_margin(html)
   if (crop && is_pdf) {
     # @page size sets the PDF page box exactly; no image post-processing.
     style = sprintf('<style>@page{size:%dpx %dpx;margin:0}%s</style>', w, h, layout)
