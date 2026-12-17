@@ -58,7 +58,11 @@
 
 - `lt_style()` with `rows` but no `columns` or `test` now puts the CSS on the row's `<tr>` instead of repeating it on every `<td>`, which shrinks the HTML.
 
+- `lt_spanner()` no longer fails when the right-hand side of a label formula is a predicate, e.g., `lt_spanner(Time ~ endsWith(., "_time"))` (thanks, @algoria-contributions, #75).
+
 - In the JavaScript runtime, the `test` of a `style` op and the `detail` of `interactive` may be given as function source strings (e.g., `"v => v > 3"`), so a spec can be plain JSON. `lt_style(test = )` now ships its function this way.
+
+- In Shiny, an error in the render expression of `lt_output()` (e.g., from `validate()`) now replaces the table with the error message, instead of being only logged to the browser console while the previous table stayed on screen.
 
 # CHANGES IN lt VERSION 0.5
 

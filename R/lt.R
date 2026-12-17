@@ -6,6 +6,7 @@
 #' JavaScript runtime at render time.
 #'
 #' @name lt-package
+#' @import stats
 #' @keywords internal
 '_PACKAGE'
 

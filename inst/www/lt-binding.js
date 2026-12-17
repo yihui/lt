@@ -22,8 +22,7 @@ $(document).ready(() => {
       if (!data) { el.innerHTML = ''; return; }
       ensureCss(data.spec && data.spec.css);
       LT.render(el, data.spec);
-    },
-    renderError: (el, err) => { console.error('lt:', err.message); }
+    }
   });
   Shiny.outputBindings.register(binding, 'lt');
 });

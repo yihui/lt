@@ -199,7 +199,7 @@ with_missing = function(x) {
 
 html_doc = function(body) c(
   '<!DOCTYPE html><html><head><meta charset="utf-8"><title>lt</title>',
-  '<style>body{font-family:Cambria,Georgia,"Noto Serif",serif;padding:1em}</style></head>',
+  '<style>body{font-family:Cambria,Georgia,"Noto Serif",serif;}</style></head>',
   '<body>', body, '</body></html>'
 )
 
@@ -257,21 +257,21 @@ format.lt_tbl = function(x, fragment = TRUE, inline_assets = TRUE, assets = TRUE
 #' @examples
 #' print(lt(ToothGrowth[1:3, ]))
 print.lt_tbl = function(x, ...) {
-  # assets live under the reserved `_lt/` path (other paths are left for the
-  # working dir) and are read from disk per request: edits show on refresh
-  op = options(lt.assets_url = '_lt/')
-  html = tryCatch(view_html(x, inline_assets = FALSE, ...), finally = options(op))
-  xfun::new_app('lt', function(path, ...) {
-    f = if (grepl('^_lt/', path)) asset_path(basename(path))
-    if (length(f) && file.exists(f))
-      list(file = f, `content-type` = xfun::mime_type(f))
-    else list(payload = html)
-  })
+  # TODO: use 'assets' arg of html_view() when available (xfun >= 0.64)
+  view = xfun::html_view
+  if (has_assets <- 'assets' %in% names(formals(view))) {
+    op = options(lt.assets_url = '_lt/')
+    on.exit(options(op))
+  }
+  html = view_html(x, inline_assets = !has_assets, ...)
+  args = list(html, name = 'lt')
+  if (has_assets) args$assets = c('_lt/' = pkg_file('www'))
+  do.call(view, args)
   invisible(x)
 }
 
 # standalone page that fits the viewport: a tall table scrolls inside .lt-wrap
-# (2em = body padding) instead of giving the page a scrollbar
+# (2em = wrapper margins) instead of giving the page a scrollbar
 view_html = function(x, ...) sub(
   '</head>', '<style>body{margin:0}.lt-wrap{max-height:calc(100vh - 2em)}</style></head>',
   format(x, fragment = FALSE, ...), fixed = TRUE
@@ -649,6 +649,8 @@ lt_export = function(
     x$css[i] = xfun::normalize_path(p[i])
 
   html = format(x, fragment = FALSE)
+  # Remove extra margin around the table
+  html = sub('</body>', '<style>.lt-wrap{margin:0}</style></body>', html, fixed = TRUE)
   is_pdf = tolower(xfun::file_ext(output)) == 'pdf'
   # PNG cropping needs magick to trim Chromium's screenshot (its size is the
   # window size, which can't shrink below Chromium's minimums). PDF cropping
