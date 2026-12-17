@@ -49,3 +49,43 @@ jobs:
         run: ./tools/build-before.sh
 
       - uses: yihui/actions/check-r-package@HEAD
+
+      - name: Diagnose PNG measurements
+        if: ${{ !cancelled() }}
+        shell: Rscript {0}
+        run: |
+          cat("R:", R.version.string, "\n")
+          cat("CI:", Sys.getenv("CI"), "\n")
+          cat("Node:", Sys.which("node"), "\n")
+          for (p in c("xfun", "testit", "magick")) {
+            ns = tryCatch(loadNamespace(p), error = identity)
+            if (inherits(ns, "error")) {
+              cat(p, "not loadable:", conditionMessage(ns), "\n")
+            } else {
+              cat(p, "version:", as.character(packageVersion(p)), "\n")
+            }
+          }
+          logs = list.files("lt.Rcheck/tests", "^test-all[.]Rout", full.names = TRUE)
+          for (f in logs) {
+            cat("\nTest output from", f, ":\n")
+            lines = readLines(f, warn = FALSE)
+            cat(grep("test-ci/test-export-js[.]R|test_pkg\\(\"lt\", \"test-ci\"",
+                     lines, value = TRUE), sep = "\n")
+          }
+          library(lt, lib.loc = "lt.Rcheck")
+          x = lt(head(mtcars))
+          html = format(x, fragment = FALSE)
+          export_html = sub(
+            "</body>", "<style>.lt-wrap{margin:0}</style></body>", html,
+            fixed = TRUE
+          )
+          measure = get("lt_measure", asNamespace("lt"))
+          cat("\nMeasured original HTML:", measure(html, c(8L, 8L)), "\n")
+          cat("Measured export HTML:", measure(export_html, c(8L, 8L)), "\n")
+          if (xfun::loadable("magick")) {
+            f = tempfile(fileext = ".png")
+            lt_export(x, f, padding = 8)
+            info = magick::image_info(magick::image_read(f))
+            cat("Exported PNG:", info$width, info$height, "\n")
+            unlink(f)
+          }
