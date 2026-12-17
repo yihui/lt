@@ -64,6 +64,16 @@ assert("lt_export() crops a table with a fractional height to one PDF page", {
   (pdf_pages(pdf) %==% 1L)
 })
 
+assert("lt_measure() excludes wrapper margins", {
+  x = lt(head(mtcars))
+  rect = as.numeric(strsplit(lti_eval(x, paste0(
+    '[Math.ceil(t.getBoundingClientRect().width),',
+    'Math.ceil(t.getBoundingClientRect().height)].join(",")'
+  )), ",", fixed = TRUE)[[1]])
+  d = lt_measure(format(x, fragment = FALSE), c(8L, 8L))
+  (all(abs(d - rect - 16) <= 1))
+})
+
 if (xfun::loadable("magick"))
   assert("lt_export() crops PNG tightly to the table size", {
     x = lt(head(mtcars))
