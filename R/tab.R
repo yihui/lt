@@ -295,7 +295,7 @@ lt_align = function(x, columns, align = c('left', 'center', 'right')) {
 #'   lt_format(~ mass, sig_digits = 3) |>
 #'   lt_format(~ weight, decimals = 1, suffix = " kg") |>
 #'   lt_format(~ amount, decimals = 2, big_mark = ",",
-#'     transform = "(v, s) => v < 0 ? `(${s.replace(/^−/, '')})` : s")
+#'     transform = "(v, s) => v < 0 ? `(${s.replace(/^\\u2212/, '')})` : s")
 # TODO: potential future params:
 #   decimal_mark - swap "." for "," (European locales, pairs with big_mark = ".")
 #   scale - multiply by a factor before display (e.g., 1e-6 for millions)

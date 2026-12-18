@@ -71,7 +71,7 @@ assert("lt_measure() excludes wrapper margins", {
     'Math.ceil(t.getBoundingClientRect().height)].join(",")'
   )), ",", fixed = TRUE)[[1]])
   d = lt_measure(format(x, fragment = FALSE), c(8L, 8L))
-  (all(abs(d - rect - 16) <= 1))
+  (abs(d - rect - 16) <= 1)
 })
 
 if (xfun::loadable("magick"))
