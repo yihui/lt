@@ -1,4 +1,4 @@
-# CHANGES IN lt VERSION 0.6
+# CHANGES IN lt VERSION 1.0
 
 - New book at <https://pkg.yihui.org/lt/book/> covering every feature, from the first table to Shiny, export, and the JavaScript runtime. The long examples `01-lt`, `02-lt-js`, and `03-gt` are now short overviews that point to it, and new one-feature examples cover the functions one at a time.
 
