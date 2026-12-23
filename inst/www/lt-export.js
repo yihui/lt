@@ -17,11 +17,13 @@
 
   // Text fields are a plain string or, if wrapped in I() in R, a one-element
   // array of raw HTML (tags dropped).
-  const plain = v => Array.isArray(v) ? String(v[0] ?? "").replace(/<[^>]*>/g, "") : String(v ?? "");
+  const plain = (v, br = "\n") => Array.isArray(v) ? String(v[0] ?? "")
+    .replace(/<br\s*\/?>/gi, br).replace(/<[^>]*>/g, "") : String(v ?? "");
 
   // CSV: quote (doubling quotes) only if comma, quote, or newline.
   const csvField = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-  const csv = m => [m.head, ...m.rows].map(r => r.map(csvField).join(",")).join("\n");
+  const csv = m => [m.head.map(h => h.replace(/\n/g, " ")), ...m.rows]
+    .map(r => r.map(csvField).join(",")).join("\n");
 
   // RTF: escape \ { }, line breaks, and non-ASCII (as signed 16-bit \u codes).
   const rtfEsc = v => v.replace(/[\\{}]/g, "\\$&").replace(/\r?\n/g, "\\line ")
@@ -29,7 +31,7 @@
   // A fixed look: rules above and below the header and below the last row, bold
   // header, spanners as merged cells, title above and notes below, column
   // widths by text length.
-  const rtf = ({ head, rows, align, indent, groups, spans, title, subtitle, notes }) => {
+  const rtf = ({ head, rows, align, indent, groups, spans, title, subtitle, footnotes, notes }) => {
     const W = 9360,  // text width in twips (6.5in)
           len = head.map((h, j) => Math.min(30, rows.reduce((n, r) => Math.max(n, r[j].length), Math.max(4, h.length)))),
           tot = len.reduce((a, b) => a + b, 0);
@@ -67,7 +69,7 @@
         a: align[j], li: j ? 0 : indent[i] * 240, bd: i === rows.length - 1 ? "b" : ""
       }])));
     });
-    for (const n of notes) out.push(`{\\pard\\fs16 ${rtfEsc(n)}\\par}\n`);
+    for (const n of [...footnotes, ...notes]) out.push(`{\\pard\\fs16 ${rtfEsc(n)}\\par}\n`);
     return out.join("") + "}";
   };
 
@@ -91,11 +93,16 @@
   // beyond them (alignment, row indents, row groups, spanners as column
   // ranges, title, notes).
   const model = (spec, rows, src = spec._display) => {
-    const cols = spec._cols, t = spec._tbl, ind = spec._indent;
+    const cols = spec._cols, t = spec._tbl, ind = spec._indent,
+          raw = c => spec.html_cols === true ||
+            (Array.isArray(spec.html_cols) && spec.html_cols.includes(c));
     rows ||= Array.from({ length: src[cols[0]]?.length ?? 0 }, (_, i) => i + 1);
     return {
-      head: t.labels.map(plain),
-      rows: rows.map(r => cols.map(c => String(src[c]?.[r - 1] ?? ""))),
+      head: t.labels.map(v => plain(v)),
+      rows: rows.map(r => cols.map(c => {
+        const v = src[c]?.[r - 1] ?? "";
+        return raw(c) ? plain([v]) : String(v);
+      })),
       align: t.align.map(a => ({ center: "c", right: "r" })[a] || "l"),
       indent: rows.map(r => ind?.[r - 1] || 0),
       groups: groupsOf(spec, rows, src),
@@ -103,7 +110,8 @@
         label: plain(s.label), from: cols.indexOf(s.columns[0]), n: s.columns.length
       })),
       title: plain(t.header.title), subtitle: plain(t.header.subtitle),
-      notes: (t.notes || []).map(plain)
+      footnotes: [...new Set((spec.footnotes || []).map(f => plain(f.text)))],
+      notes: (t.notes || []).map(v => plain(v))
     };
   };
 

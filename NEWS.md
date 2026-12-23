@@ -1,5 +1,6 @@
 # CHANGES IN lt VERSION 1.1
 
+- CSV and RTF exports now turn raw-HTML cells into plain text; RTF also includes footnote text and preserves line breaks in labels, while CSV joins those header lines with a space.
 
 # CHANGES IN lt VERSION 1.0
 
