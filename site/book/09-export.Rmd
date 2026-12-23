@@ -6,50 +6,68 @@ chapter is about getting a table out, and about the plain data underneath it.
 
 ## Saving a file {#sec:export}
 
-`lt_export()` writes a table to `.html`, `.pdf`, `.png`, `.csv`, or `.rtf`, chosen
-by the file extension.
+`lt_export()` chooses the format from the file extension of its `output`
+argument: `.html`, `.pdf`, `.png`, `.csv`, or `.rtf`. Static HTML, CSV, and RTF
+need Node.js or a Chromium-based browser; PDF and PNG require a Chromium-based
+browser.
 
 ```{r, child = ex('export')}
 ```
 
-The PNG (@fig:export-png) and PDF (@fig:export-pdf) above come from the same
-table; the last chunk prints the static HTML.
+`lt_export()` writes all rows in table order. For interactive tables, the
+download button described in @sec:download exports the filtered and sorted view
+across all pages as CSV or RTF; its `mode = "raw"` option can export unformatted
+values for analysis.
 
-- **`.html`** gives a static table baked in advance: a real `<table>` that needs
-  no JavaScript to view, which is perfect for email and for pages that forbid
-  scripts.
+### HTML {#sec:export-html}
 
-- **`.pdf`** and **`.png`** are printed by a headless browser. PNG output is
-  cropped to the table (this needs the **magick** package); `width = "min-content"`
-  shrinks the canvas to fit.
+By default, `.html` output is a static `<table>` that needs no JavaScript to
+view, suitable for email or pages that forbid scripts. Use `method = "raw"` to
+save the JavaScript-based table instead.
 
-- **`.csv`** and **`.rtf`** write the table's text (all rows, in order), without
-  printing: Node.js (or else a Chromium-based browser) runs the same code as the
-  download button of an interactive table. RTF opens in Word and keeps the
-  title, column spanners (as merged cells), alignment, indentation, and notes,
-  with a fixed look: a bold header between rules.
+Pass `NA` as `output` to return the HTML as a string. `fragment = TRUE` returns
+just the table, and `css = FALSE` omits the stylesheet.
 
-- Passing `NA` as the output returns the HTML as a string instead of writing a
-  file. With `fragment = TRUE` you get just the `<table>`, and `css = FALSE`
-  leaves the stylesheet out, handy when you embed it somewhere that already
-  has one.
+### PDF {#sec:export-pdf}
 
-Baking a table, as opposed to drawing it in the browser, needs Node.js or a
-Chromium-based browser. If neither is around, the examples above are skipped
-rather than failing.
+PDF output is a vector document cropped to the table by default
+(@fig:export-pdf); use `crop = FALSE` for a full page.
 
-## Static output everywhere {#sec:static}
+### PNG {#sec:export-png}
 
-Tables in a document like this one are dynamic. For output formats that cannot
-run scripts, such as GitHub-flavored Markdown, set the `lt.lt_static` option
-and every table is baked on the way out:
+Cropping PNG output to the table needs **magick**; without it, the full page is
+saved with a warning. The argument `width = "min-content"` makes the table as
+narrow as its contents allow (@fig:export-png).
+
+### CSV {#sec:export-csv}
+
+CSV contains column labels and cells, but not the title, row groups, footnotes,
+or notes. It uses displayed cell text, including rounding. HTML tags in
+`lt_html()` columns are removed, and a line break in a column label becomes a
+space.
+
+### RTF {#sec:export-rtf}
+
+RTF retains the title, subtitle, column spanners, row groups, alignment,
+indentation, footnote text, and notes, with a fixed table style. It uses
+displayed cell text and preserves line breaks and basic HTML bold, italic, and
+underline formatting, but not arbitrary HTML or CSS. Footnote text appears below
+the table; markers linking it to individual cells are not included.
+
+## Static tables in documents {#sec:static}
+
+When rendering a document with **knitr** or **litedown**, tables printed in code
+chunks are dynamic by default. To emit static HTML instead, set `lt.lt_static`
+before the table chunks, for example in a setup chunk. This is useful for output
+formats that cannot run scripts, such as GitHub-flavored Markdown:
 
 ```{r, eval = FALSE}
 options(lt.lt_static = list(fragment = TRUE))
 ```
 
-The list holds arguments of `lt_export()`. Leave the option unset and tables
-stay dynamic.
+The list supplies HTML rendering options such as `fragment` and `css`. Clear the
+option with `options(lt.lt_static = NULL)` to return to dynamic tables. It does
+not change console printing or explicit `lt_export()` calls.
 
 ## The spec underneath {#sec:spec}
 
