@@ -164,7 +164,7 @@ HTML but cannot run JavaScript (e.g., GitHub Flavored Markdown).
 f1 = tempfile(fileext = &quot;.html&quot;)
 lt_export(tbl, f1, method = &quot;raw&quot;)
 </code></pre>
-<pre><code>#&gt; [1] &quot;/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T//RtmppJ3Ncd/filead5213d9b5a.html&quot;
+<pre><code>#&gt; [1] &quot;/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T//RtmpA2BbSV/fileba71d771762.html&quot;
 </code></pre>
 <pre><code class="language-r"># a static &lt;table class=&quot;desc-table&quot;&gt; (needs Node.js or a headless browser), returned as a
 # string: just the fragment, without the lt.css stylesheet, pretty-printed
@@ -209,22 +209,22 @@ f3 = tempfile(fileext = &quot;.png&quot;)
 
 lt_export(tbl, f2)
 </code></pre>
-<pre><code>#&gt; [1] &quot;/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T//RtmppJ3Ncd/filead541ccf973.pdf&quot;
+<pre><code>#&gt; [1] &quot;/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T//RtmpA2BbSV/fileba768356ada.pdf&quot;
 </code></pre>
 <pre><code class="language-r"># the table's width in pixels, more padding, no cropping
 lt_export(tbl, f3, width = 400, padding = c(16, 24))
 </code></pre>
-<pre><code>#&gt; [1] &quot;/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T//RtmppJ3Ncd/filead5780d0ec4.png&quot;
+<pre><code>#&gt; [1] &quot;/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T//RtmpA2BbSV/fileba7afa43a9.png&quot;
 </code></pre>
 <pre><code class="language-r">lt_export(tbl, f3, crop = FALSE)
 </code></pre>
-<pre><code>#&gt; [1] &quot;/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T//RtmppJ3Ncd/filead5780d0ec4.png&quot;
+<pre><code>#&gt; [1] &quot;/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T//RtmpA2BbSV/fileba7afa43a9.png&quot;
 </code></pre>
 <pre><code class="language-r"># the table's text as CSV or RTF
 f4 = tempfile(fileext = &quot;.rtf&quot;)
 lt_export(tbl, f4)
 </code></pre>
-<pre><code>#&gt; [1] &quot;/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T//RtmppJ3Ncd/filead577a870a0.rtf&quot;
+<pre><code>#&gt; [1] &quot;/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T//RtmpA2BbSV/fileba72b12d09d.rtf&quot;
 </code></pre>
 <pre><code class="language-r">unlink(c(f1, f2, f3, f4))
 </code></pre>
@@ -232,6 +232,9 @@ lt_export(tbl, f4)
 
 </article>
 </main>
+<section class="comments">
+<script src="https://giscus.app/client.js" data-strict="1" data-theme="preferred_color_scheme" data-loading="lazy" data-repo="yihui/yihui.org" data-repo-id="MDEwOlJlcG9zaXRvcnk4MDc3NDg0NA==" data-category="Comments" data-category-id="DIC_kwDOBNCGvM4COkjD" crossorigin="anonymous" async></script>
+</section>
 <footer><div class="flex-col">
 <p>Developed by <a href="https://yihui.org">Yihui Xie</a></p>
 <p>Site built with <a href="https://github.com/yihui/litedown">litedown</a> v1.1.1</p>
