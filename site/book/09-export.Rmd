@@ -51,8 +51,7 @@ space.
 RTF retains the title, subtitle, column spanners, row groups, alignment,
 indentation, footnote text, and notes, with a fixed table style. It uses
 displayed cell text and preserves line breaks and basic HTML bold, italic, and
-underline formatting, but not arbitrary HTML or CSS. Footnote text appears below
-the table; markers linking it to individual cells are not included.
+underline formatting, but not arbitrary HTML or CSS.
 
 ## Static tables in documents {#sec:static}
 

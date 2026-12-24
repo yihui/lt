@@ -896,6 +896,6 @@
   root.LT = {
     build: spec => mount(document.currentScript, spec),
     render, refresh, buildHtml, plugins, onMount, cells: cellRenderers, q, d: store,
-    $, $$, on, off, numCol, dateFmt, asFn,
+    $, $$, on, off, numCol, dateFmt, asFn, indexFootnotes, matcher,
   };
 })(window);

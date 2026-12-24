@@ -1,5 +1,7 @@
 # CHANGES IN lt VERSION 1.1
 
+- RTF exports now include numbered footnotes and markers on their table locations.
+
 - Footnote markers now appear on spanners whose labels are wrapped in `I()` (thanks, @tgerke, #82).
 
 - CSV and RTF exports now turn raw-HTML cells into text; RTF preserves bold, italic, and underline formatting, includes footnote text, and keeps line breaks in labels, while CSV joins those header lines with a space (thanks, @tgerke, #80).
