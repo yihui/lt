@@ -28,16 +28,16 @@ save the JavaScript-based table instead.
 Pass `NA` as `output` to return the HTML as a string. `fragment = TRUE` returns
 just the table, and `css = FALSE` omits the stylesheet.
 
-### PDF {#sec:export-pdf}
-
-PDF output is a vector document cropped to the table by default
-(@fig:export-pdf); use `crop = FALSE` for a full page.
-
 ### PNG {#sec:export-png}
 
 Cropping PNG output to the table needs **magick**; without it, the full page is
 saved with a warning. The argument `width = "min-content"` makes the table as
 narrow as its contents allow (@fig:export-png).
+
+### PDF {#sec:export-pdf}
+
+PDF output is a vector document cropped to the table by default
+(@fig:export-pdf); use `crop = FALSE` for a full page.
 
 ### CSV {#sec:export-csv}
 
