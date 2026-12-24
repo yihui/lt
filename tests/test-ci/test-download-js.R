@@ -64,6 +64,27 @@ assert("downloads honor the view: filtered and sorted rows only", {
     open_menu, menu_pick('CSV'), sep = ';')) %==% 'lt-table.csv\nname,n\nc,12')
 })
 
+assert("RTF downloads keep markers on filtered and sorted rows", {
+  x = lt(data.frame(name = c('a', 'b', 'c'), n = 1:3)) |>
+    lt_footnote('Second row', 'body', ~ n, rows = 2) |>
+    lt_footnote('Third row', 'body', ~ n, rows = 3) |>
+    lt_interactive(download = list(formats = 'rtf'))
+  js = paste(
+    't.querySelector(".lti-search").value = "b"',
+    't.querySelector(".lti-search").dispatchEvent(new Event("input"))',
+    open_menu, sep = ';'
+  )
+  rtf = dl_text(x, js)
+  (has_match(rtf, I('2{\\super 1}')))
+  (has_match(rtf, !I('3{\\super 2}')))
+  (has_match(rtf, I('{\\super 1} Second row')))
+  (has_match(rtf, I('{\\super 2} Third row')))
+  sort = 't.querySelectorAll("thead th .lti-label")[1].click()'
+  rtf = dl_text(x, paste(sort, sort, open_menu, sep = ';'))
+  (regexpr('3{\\super 2}', rtf, fixed = TRUE)[1] <
+    regexpr('2{\\super 1}', rtf, fixed = TRUE)[1])
+})
+
 assert("lt_export() writes CSV and RTF from Node", {
   x = lt(dt) |> lt_header('Title') |> lt_note('A note')
   f1 = tempfile(fileext = '.csv'); f2 = tempfile(fileext = '.rtf')

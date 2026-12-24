@@ -72,6 +72,39 @@ assert("RTF keeps formatted row groups without repeating them", {
   }
 })
 
+assert("RTF footnote markers match the HTML table at every location", {
+  d = data.frame(group = c('Alpha', 'Beta'), x = 1:2, y = 3:4)
+  for (sep in c(FALSE, TRUE)) {
+    x = lt(d) |>
+      lt_group(~ group, sep = sep, sort = FALSE) |>
+      lt_header('Title', 'Subtitle') |>
+      lt_spanner(I('<b>Values</b>'), ~ x + y) |>
+      lt_footnote('Title note', 'title') |>
+      lt_footnote('Subtitle note', 'subtitle') |>
+      lt_footnote('Column note', 'column', ~ x) |>
+      lt_footnote('Spanner note', 'spanner', '<b>Values</b>') |>
+      lt_footnote('Group note', 'group', 'Al', match = 'starts_with') |>
+      lt_footnote('Body note', 'body', ~ y, rows = 2) |>
+      lt_footnote('Column note', 'body', ~ y, rows = 2)
+    (lti_eval(x, paste0(
+      '[...t.querySelectorAll("tbody td .lt-fnref")]',
+      '.map(x => x.textContent).join("|")'
+    )) %==% '3,6')
+    for (node in c(TRUE, FALSE)) {
+      rtf = paste(lt_text(x, 'rtf', node = node), collapse = '\n')
+      (has_match(rtf, I('Title{\\super 1}')))
+      (has_match(rtf, I('Subtitle{\\super 2}')))
+      (has_match(rtf, I('{\\b x}{\\super 3}')))
+      (has_match(rtf, I('{\\b Values}{\\super 4}')))
+      (has_match(rtf, I('{\\b Alpha}{\\super 5}')))
+      (has_match(rtf, I('4{\\super 3,6}')))
+      (has_match(rtf, I('{\\super 3} Column note')))
+      (has_match(rtf, I('{\\super 6} Body note')))
+      (count_str(rtf, 'Column note') %==% 1L)
+    }
+  }
+})
+
 assert("lt_export(method = 'browser') writes the same CSV text as Node.js", {
   f = tempfile(fileext = '.csv')
   on.exit(unlink(f), add = TRUE)
