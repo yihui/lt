@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 <meta name="generator" content="litedown 1.1.1">
 <title>lt: Tables That Travel Light</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/css/default.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/css/article.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/css/copy-button.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/css/heading-anchor.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/css/pages.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/css/book.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/css/book-litedown.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/css/key-buttons.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/css/callout.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/css/prism-xcode.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/css/default.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/css/article.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/css/copy-button.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/css/heading-anchor.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/css/pages.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/css/book.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/css/book-litedown.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/css/key-buttons.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/css/callout.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/css/prism-xcode.min.css">
 <meta name="function-index" content="../function-index.json">
 </head>
 <body>
@@ -22,7 +22,7 @@
 <div class="title"><h1>lt: Tables That Travel Light</h1></div>
 <div class="subtitle"><h2>A grammar of lightweight static and interactive tables for R and beyond</h2></div>
 <div class="author"><h2>Yihui Xie</h2></div>
-<div class="date"><h3>2026-12-19</h3></div>
+<div class="date"><h3>2026-12-24</h3></div>
 </header>
 <main>
 <div class="">
@@ -173,8 +173,16 @@
 </li>
 <li><a href="#chp:export"><span class="section-number main-number">9</span> Exporting and Embedding</a>
 <ul>
-<li><a href="#sec:export"><span class="section-number">9.1</span> Saving a file</a></li>
-<li><a href="#sec:static"><span class="section-number">9.2</span> Static output everywhere</a></li>
+<li><a href="#sec:export"><span class="section-number">9.1</span> Saving a file</a>
+<ul>
+<li><a href="#sec:export-html"><span class="section-number">9.1.1</span> HTML</a></li>
+<li><a href="#sec:export-png"><span class="section-number">9.1.2</span> PNG</a></li>
+<li><a href="#sec:export-pdf"><span class="section-number">9.1.3</span> PDF</a></li>
+<li><a href="#sec:export-csv"><span class="section-number">9.1.4</span> CSV</a></li>
+<li><a href="#sec:export-rtf"><span class="section-number">9.1.5</span> RTF</a></li>
+</ul>
+</li>
+<li><a href="#sec:static"><span class="section-number">9.2</span> Static tables in documents</a></li>
 <li><a href="#sec:spec"><span class="section-number">9.3</span> The spec underneath</a></li>
 </ul>
 </li>
@@ -364,7 +372,7 @@ lt(d) |&gt;
   lt_sub(~ P_Value, missing = &quot;n/a&quot;) |&gt;
   lt_footnote(&quot;Two-sided p-value from log-rank test.&quot;, &quot;column&quot;, ~ P_Value)
 </code></pre>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/css/lt.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/css/lt.min.css">
 <script>((window.LT=window.LT||{}).d=window.LT.d||{})["dc25b969"]=
 {
   "Group": ["Treatment", "Treatment", "Control", "Control"],
@@ -412,7 +420,7 @@ lt(d) |&gt;
   "data_key": "dc25b969"
 }
 })</script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/lt.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/lt.min.js" defer></script>
 <p>That is the whole idea. The rest of this book is about the details, and there
 are more of them than the pitch suggests: <strong>lt</strong> can also draw forest plots
 and sparklines inside cells, turn a table into an interactive explorer with
@@ -860,7 +868,7 @@ tbl_interactive = lt(d) |&gt;
   lt_note(&quot;lt_viewer() and lt_serve() view and serve big data.&quot;)
 tbl_interactive
 </code></pre>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/css/lt-interactive.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/css/lt-interactive.min.css">
 <script>((window.LT=window.LT||{}).d=window.LT.d||{})["025aa0f9"]=
 {
   "Argument": ["sort", "search", "filter", "pager", "resize", "hide", "detail", "profile", "download"],
@@ -896,9 +904,9 @@ tbl_interactive
   "data_key": "025aa0f9"
 }
 })</script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/lt-query.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/lt-export.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/lt-interactive.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/lt-query.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/lt-export.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/lt-interactive.min.js" defer></script>
 <h3 id="sec:cheat-plots"><span class="section-number">1.2.3</span> Inline plots</h3>
 <p>Each plotting function draws in the cell of the column that carries its name.</p>
 <pre><code class="language-r">d = data.frame(
@@ -921,7 +929,7 @@ tbl_plots = lt(d) |&gt;
   )
 tbl_plots
 </code></pre>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/css/lt-plot.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/css/lt-plot.min.css">
 <script>((window.LT=window.LT||{}).d=window.LT.d||{})["beb9e5fd"]=
 {
   "Study": ["A", "B", "C"],
@@ -1018,7 +1026,7 @@ tbl_plots
   "data_key": "beb9e5fd"
 }
 })</script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/lt-plot.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/lt-plot.min.js" defer></script>
 <h2 id="sec:labels"><span class="section-number">1.3</span> Titles and labels</h2>
 <p><code>lt_header()</code> puts a title, and optionally a subtitle, above the table:</p>
 <pre><code class="language-r">d = penguins[1:3, c(1, 3, 6)]
@@ -4184,8 +4192,10 @@ database or a file than from R.</p>
 They open PDFs, paste tables into slides, and read Markdown on GitHub. This
 chapter is about getting a table out, and about the plain data underneath it.</p>
 <h2 id="sec:export"><span class="section-number">9.1</span> Saving a file</h2>
-<p><code>lt_export()</code> writes a table to <code>.html</code>, <code>.pdf</code>, <code>.png</code>, <code>.csv</code>, or <code>.rtf</code>, chosen
-by the file extension.</p>
+<p><code>lt_export()</code> chooses the format from the file extension of its <code>output</code>
+argument: <code>.html</code>, <code>.pdf</code>, <code>.png</code>, <code>.csv</code>, or <code>.rtf</code>. Static HTML, CSV, and RTF
+need Node.js or a Chromium-based browser; PDF and PNG require a Chromium-based
+browser.</p>
 <pre><code class="language-r">tbl = head(penguins) |&gt; lt() |&gt; lt_header(&quot;Penguins&quot;) |&gt; lt_spanner()
 </code></pre>
 <pre><code class="language-r">lt_export(tbl, &quot;penguins.png&quot;, width = &quot;min-content&quot;)
@@ -4246,44 +4256,64 @@ by the file extension.</p>
   &lt;/table&gt;
 &lt;/div&gt;
 </code></pre>
-<p>The PNG (<a class="cross-ref-fig" href="#fig:export-png">2</a>) and PDF (<a class="cross-ref-fig" href="#fig:export-pdf">3</a>) above come from the same
-table; the last chunk prints the static HTML.</p>
-<ul>
-<li>
-<p><strong><code>.html</code></strong> gives a static table baked in advance: a real <code>&lt;table&gt;</code> that needs
-no JavaScript to view, which is perfect for email and for pages that forbid
-scripts.</p>
-</li>
-<li>
-<p><strong><code>.pdf</code></strong> and <strong><code>.png</code></strong> are printed by a headless browser. PNG output is
-cropped to the table (this needs the <strong>magick</strong> package); <code>width = &quot;min-content&quot;</code>
-shrinks the canvas to fit.</p>
-</li>
-<li>
-<p><strong><code>.csv</code></strong> and <strong><code>.rtf</code></strong> write the table’s text (all rows, in order), without
-printing: Node.js (or else a Chromium-based browser) runs the same code as the
-download button of an interactive table. RTF opens in Word and keeps the
-title, column spanners (as merged cells), alignment, indentation, and notes,
-with a fixed look: a bold header between rules.</p>
-</li>
-<li>
-<p>Passing <code>NA</code> as the output returns the HTML as a string instead of writing a
-file. With <code>fragment = TRUE</code> you get just the <code>&lt;table&gt;</code>, and <code>css = FALSE</code>
-leaves the stylesheet out, handy when you embed it somewhere that already
-has one.</p>
-</li>
-</ul>
-<p>Baking a table, as opposed to drawing it in the browser, needs Node.js or a
-Chromium-based browser. If neither is around, the examples above are skipped
-rather than failing.</p>
-<h2 id="sec:static"><span class="section-number">9.2</span> Static output everywhere</h2>
-<p>Tables in a document like this one are dynamic. For output formats that cannot
-run scripts, such as GitHub-flavored Markdown, set the <code>lt.lt_static</code> option
-and every table is baked on the way out:</p>
+<p>CSV contains the displayed cells; RTF also includes the footnote:</p>
+<pre><code class="language-r">tbl = lt(penguins[1:2, 1:5]) |&gt;
+  lt_footnote(&quot;Bill length in millimeters.&quot;, &quot;column&quot;, ~ bill_len)
+csv = tempfile(fileext = &quot;.csv&quot;)
+rtf = tempfile(fileext = &quot;.rtf&quot;)
+xfun::file_string(lt_export(tbl, csv))
+</code></pre>
+<pre><code>species,island,bill len,bill dep,flipper len
+Adelie,Torgersen,39.1,18.7,181
+Adelie,Torgersen,39.5,17.4,186
+</code></pre>
+<pre><code class="language-r">xfun::file_string(lt_export(tbl, rtf))
+</code></pre>
+<pre><code>{\rtf1\ansi\deff0{\fonttbl{\f0 Arial;}}\fs18
+\trowd\trgaph60\clbrdrt\brdrs\brdrw10\clbrdrb\brdrs\brdrw10\cellx1524\clbrdrt\brdrs\brdrw10\clbrdrb\brdrs\brdrw10\cellx3483\clbrdrt\brdrs\brdrw10\clbrdrb\brdrs\brdrw10\cellx5224\clbrdrt\brdrs\brdrw10\clbrdrb\brdrs\brdrw10\cellx6965\clbrdrt\brdrs\brdrw10\clbrdrb\brdrs\brdrw10\cellx9359\pard\intbl\ql {\b species}\cell\pard\intbl\ql {\b island}\cell\pard\intbl\qr {\b bill len}\cell\pard\intbl\qr {\b bill dep}\cell\pard\intbl\qr {\b flipper len}\cell\row
+\trowd\trgaph60\cellx1524\cellx3483\cellx5224\cellx6965\cellx9359\pard\intbl\ql Adelie\cell\pard\intbl\ql Torgersen\cell\pard\intbl\qr 39.1\cell\pard\intbl\qr 18.7\cell\pard\intbl\qr 181\cell\row
+\trowd\trgaph60\clbrdrb\brdrs\brdrw10\cellx1524\clbrdrb\brdrs\brdrw10\cellx3483\clbrdrb\brdrs\brdrw10\cellx5224\clbrdrb\brdrs\brdrw10\cellx6965\clbrdrb\brdrs\brdrw10\cellx9359\pard\intbl\ql Adelie\cell\pard\intbl\ql Torgersen\cell\pard\intbl\qr 39.5\cell\pard\intbl\qr 17.4\cell\pard\intbl\qr 186\cell\row
+{\pard\fs16 Bill length in millimeters.\par}
+}
+</code></pre>
+<p><code>lt_export()</code> writes all rows in table order. For interactive tables, the
+download button described in <a class="cross-ref-sec" href="#sec:download">7.8</a> exports the filtered and sorted view
+across all pages as CSV or RTF; its <code>mode = &quot;raw&quot;</code> option can export unformatted
+values for analysis.</p>
+<h3 id="sec:export-html"><span class="section-number">9.1.1</span> HTML</h3>
+<p>By default, <code>.html</code> output is a static <code>&lt;table&gt;</code> that needs no JavaScript to
+view, suitable for email or pages that forbid scripts. Use <code>method = &quot;raw&quot;</code> to
+save the JavaScript-based table instead.</p>
+<p>Pass <code>NA</code> as <code>output</code> to return the HTML as a string. <code>fragment = TRUE</code> returns
+just the table, and <code>css = FALSE</code> omits the stylesheet.</p>
+<h3 id="sec:export-png"><span class="section-number">9.1.2</span> PNG</h3>
+<p>Cropping PNG output to the table needs <strong>magick</strong>; without it, the full page is
+saved with a warning. The argument <code>width = &quot;min-content&quot;</code> makes the table as
+narrow as its contents allow (<a class="cross-ref-fig" href="#fig:export-png">2</a>).</p>
+<h3 id="sec:export-pdf"><span class="section-number">9.1.3</span> PDF</h3>
+<p>PDF output is a vector document cropped to the table by default
+(<a class="cross-ref-fig" href="#fig:export-pdf">3</a>); use <code>crop = FALSE</code> for a full page.</p>
+<h3 id="sec:export-csv"><span class="section-number">9.1.4</span> CSV</h3>
+<p>CSV contains column labels and cells, but not the title, row groups, footnotes,
+or notes. It uses displayed cell text, including rounding. HTML tags in
+<code>lt_html()</code> columns are removed, and a line break in a column label becomes a
+space.</p>
+<h3 id="sec:export-rtf"><span class="section-number">9.1.5</span> RTF</h3>
+<p>RTF retains the title, subtitle, column spanners, row groups, alignment,
+indentation, footnote text, and notes, with a fixed table style. It uses
+displayed cell text and preserves line breaks and basic HTML bold, italic, and
+underline formatting, but not arbitrary HTML or CSS. Footnote text appears below
+the table; markers linking it to individual cells are not included.</p>
+<h2 id="sec:static"><span class="section-number">9.2</span> Static tables in documents</h2>
+<p>When rendering a document with <strong>knitr</strong> or <strong>litedown</strong>, tables printed in code
+chunks are dynamic by default. To emit static HTML instead, set <code>lt.lt_static</code>
+before the table chunks, for example in a setup chunk. This is useful for output
+formats that cannot run scripts, such as GitHub-flavored Markdown:</p>
 <pre><code class="language-r">options(lt.lt_static = list(fragment = TRUE))
 </code></pre>
-<p>The list holds arguments of <code>lt_export()</code>. Leave the option unset and tables
-stay dynamic.</p>
+<p>The list supplies HTML rendering options such as <code>fragment</code> and <code>css</code>. Clear the
+option with <code>options(lt.lt_static = NULL)</code> to return to dynamic tables. It does
+not change console printing or explicit <code>lt_export()</code> calls.</p>
 <h2 id="sec:spec"><span class="section-number">9.3</span> The spec underneath</h2>
 <p>Strip away the browser and an <strong>lt</strong> table is just data plus a list of
 declarative operations. <code>lt_spec()</code> hands you that payload as an R list.</p>
@@ -7626,19 +7656,19 @@ stripped. It is the right tool there, just not a good default elsewhere.) <a hre
 </section>
 </div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/sidenotes.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/toc-highlight.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/copy-button.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/heading-anchor.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/pages.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/chapter-toc.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/external-link.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/right-quote.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/key-buttons.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/callout.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/prism-lite.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/sidenotes.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/toc-highlight.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/copy-button.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/heading-anchor.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/pages.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/chapter-toc.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/external-link.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/right-quote.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/key-buttons.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/callout.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/prism-lite.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/pele@1.13.0/dist/pele.global.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/render-pele.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.1/js/link-functions.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/render-pele.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@xiee/utils@1.18.4/js/link-functions.min.js" defer></script>
 </body>
 </html>

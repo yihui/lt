@@ -2,15 +2,18 @@
 title: Exporting a table
 ---
 
-`lt_export()` saves a table as `.html`, `.pdf`, or `.png`. It needs Node.js or a headless Chromium-based browser for PDF and PNG; the chunk is skipped where neither is available.
+`lt_export()` saves a table as `.html`, `.pdf`, `.png`, `.csv`, or `.rtf`.
+Static HTML, CSV, and RTF need Node.js or a Chromium-based browser; PDF and PNG
+need a Chromium-based browser.
 
-```{r, echo = -1}
+```{r, echo = -(1:2)}
 can_export = lt:::can_bake()
+can_print = lt:::has_browser(pdf = TRUE)
 library(lt)
 tbl = head(penguins) |> lt() |> lt_header("Penguins") |> lt_spanner()
 ```
 
-```{r, eval = can_export}
+```{r, eval = can_print}
 lt_export(tbl, "penguins.png", width = "min-content")
 lt_export(tbl, "penguins.pdf")
 ```
@@ -36,4 +39,16 @@ A static `<table>`, with no JavaScript needed to view it, is one more option:
 ```{r, eval = can_export, attr.output = ".html"}
 lt(penguins[1:2, 1:5]) |> lt_header("Penguins") |>
   lt_export(NA, fragment = TRUE, css = FALSE, tidy = TRUE)
+```
+
+CSV contains the displayed cells; RTF also includes the footnote:
+
+```{r, eval = can_export, echo = -7}
+tbl = lt(penguins[1:2, 1:5]) |>
+  lt_footnote("Bill length in millimeters.", "column", ~ bill_len)
+csv = tempfile(fileext = ".csv")
+rtf = tempfile(fileext = ".rtf")
+xfun::file_string(lt_export(tbl, csv))
+xfun::file_string(lt_export(tbl, rtf))
+unlink(c(csv, rtf))
 ```
