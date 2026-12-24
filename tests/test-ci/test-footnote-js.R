@@ -23,6 +23,23 @@ assert("footnote on the title renders a marker in the caption", {
   (has_match(html, 'class="lt-title".*class="lt-fnref".*> tn</td>'))
 })
 
+assert("footnote on an I()-wrapped spanner renders its marker", {
+  x = lt(data.frame(group = "A", a = 1, b = 2)) |>
+    lt_spanner(I("<strong>Treatment</strong>"), ~ a + b) |>
+    lt_footnote("Randomized 1:1", "spanner",
+      columns = "<strong>Treatment</strong>")
+  html = as.character(lt_static(
+    x, method = 'node', css = FALSE, fragment = TRUE
+  ))
+  (has_match(html, I(
+    '<strong>Treatment</strong><sup class="lt-fnref">1</sup>'
+  )))
+  (has_match(html, I('> Randomized 1:1</td>')))
+  (lti_eval(
+    x, 't.querySelector(".lt-spanner .lt-fnref")?.textContent ?? ""'
+  ) %==% '1')
+})
+
 assert("footnote on row groups matches by starts_with", {
   html = build(list(
     data = list(g = c("Apple", "Banana"), v = c(1, 2)),

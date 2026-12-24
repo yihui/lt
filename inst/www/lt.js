@@ -630,7 +630,7 @@
       for (let k = 0; k < cols.length;) {
         const sp = spanners.find(s => s.columns[0] === cols[k]);
         if (sp) {
-          out.push(`<th colspan="${sp.columns.length}" scope="colgroup" class="lt-spanner">${txt(sp.label)}${mark("column_spanners", sp.label)}</th>`);
+          out.push(`<th colspan="${sp.columns.length}" scope="colgroup" class="lt-spanner">${txt(sp.label)}${mark("column_spanners", String(sp.label))}</th>`);
           k += sp.columns.length;
         } else {
           out.push(emptyTh);
