@@ -17,21 +17,49 @@
 
   // Text fields are a plain string or, if wrapped in I() in R, a one-element
   // array of raw HTML (tags dropped).
-  const plain = v => Array.isArray(v) ? String(v[0] ?? "").replace(/<[^>]*>/g, "") : String(v ?? "");
+  const plain = (v, br = "\n") => Array.isArray(v) ? String(v[0] ?? "")
+    .replace(/<br\s*\/?>/gi, br).replace(/<[^>]*>/g, "") : String(v ?? "");
 
   // CSV: quote (doubling quotes) only if comma, quote, or newline.
   const csvField = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-  const csv = m => [m.head, ...m.rows].map(r => r.map(csvField).join(",")).join("\n");
+  const csv = m => [m.head.map(h => h.replace(/\n/g, " ")), ...m.rows]
+    .map(r => r.map(csvField).join(",")).join("\n");
 
   // RTF: escape \ { }, line breaks, and non-ASCII (as signed 16-bit \u codes).
-  const rtfEsc = v => v.replace(/[\\{}]/g, "\\$&").replace(/\r?\n/g, "\\line ")
+  const escapeRtf = v => v.replace(/[\\{}]/g, "\\$&").replace(/\r?\n/g, "\\line ")
     .replace(/[^\x00-\x7f]/g, c => `\\u${(c.charCodeAt(0) << 16) >> 16}?`);
+  const rtfEsc = v => {
+    if (!Array.isArray(v)) return escapeRtf(v);
+    const tags = { b: "b", strong: "b", i: "i", em: "i", u: "ul" },
+          stack = [], out = [];
+    for (const token of String(v[0] ?? "").match(/<[^>]*>|[^<]+|</g) || []) {
+      if (!token.startsWith("<") || token === "<") {
+        out.push(escapeRtf(token));
+        continue;
+      }
+      const m = token.match(/^<\s*(\/?)\s*([a-z][\w-]*)\b[^>]*>$/i);
+      if (!m) continue;
+      const tag = m[2].toLowerCase();
+      if (tag === "br" && !m[1]) out.push("\\line ");
+      else if (Object.hasOwn(tags, tag)) {
+        if (!m[1] && !/\/\s*>$/.test(token)) {
+          stack.push(tag);
+          out.push(`{\\${tags[tag]} `);
+        } else if (m[1]) {
+          const i = stack.lastIndexOf(tag);
+          if (i >= 0) while (stack.length > i) { stack.pop(); out.push("}"); }
+        }
+      }
+    }
+    while (stack.length) { stack.pop(); out.push("}"); }
+    return out.join("");
+  };
   // A fixed look: rules above and below the header and below the last row, bold
   // header, spanners as merged cells, title above and notes below, column
   // widths by text length.
-  const rtf = ({ head, rows, align, indent, groups, spans, title, subtitle, notes }) => {
+  const rtf = ({ head, rows, align, indent, groups, spans, title, subtitle, footnotes, notes }) => {
     const W = 9360,  // text width in twips (6.5in)
-          len = head.map((h, j) => Math.min(30, rows.reduce((n, r) => Math.max(n, r[j].length), Math.max(4, h.length)))),
+          len = head.map((h, j) => Math.min(30, rows.reduce((n, r) => Math.max(n, plain(r[j]).length), Math.max(4, plain(h).length)))),
           tot = len.reduce((a, b) => a + b, 0);
     let x = 0;
     const edge = len.map(l => x += Math.round(l / tot * W)),
@@ -42,8 +70,8 @@
             `\\pard\\intbl\\q${o.a || "l"}${o.li ? `\\li${o.li}` : ""} ${o.b ? `{\\b ${rtfEsc(t)}}` : rtfEsc(t)}\\cell`
           ).join("") + "\\row\n",
           out = ["{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Arial;}}\\fs18\n"];
-    if (title) out.push(`{\\pard\\qc\\b ${rtfEsc(title)}\\par}\n`);
-    if (subtitle) out.push(`{\\pard\\qc ${rtfEsc(subtitle)}\\par}\n`);
+    if (plain(title)) out.push(`{\\pard\\qc\\b ${rtfEsc(title)}\\par}\n`);
+    if (plain(subtitle)) out.push(`{\\pard\\qc ${rtfEsc(subtitle)}\\par}\n`);
     if (spans.length) {
       const cells = [];
       for (let j = 0; j < head.length;) {
@@ -59,7 +87,7 @@
     let prev = [];
     rows.forEach((r, i) => {
       // a bold row spanning the table whenever a row group starts
-      const g = groups[i], k = g.findIndex((l, d) => l !== prev[d]);
+      const g = groups[i], k = g.findIndex((l, d) => plain(l) !== plain(prev[d]));
       if (k >= 0) g.slice(k).forEach((l, d) => l && out.push(row(head.map((_, j) =>
         j ? ["", { m: "\\clmrg" }] : [l, { b: 1, li: (k + d) * 240, m: "\\clmgf" }]))));
       prev = g;
@@ -67,7 +95,7 @@
         a: align[j], li: j ? 0 : indent[i] * 240, bd: i === rows.length - 1 ? "b" : ""
       }])));
     });
-    for (const n of notes) out.push(`{\\pard\\fs16 ${rtfEsc(n)}\\par}\n`);
+    for (const n of [...footnotes, ...notes]) out.push(`{\\pard\\fs16 ${rtfEsc(n)}\\par}\n`);
     return out.join("") + "}";
   };
 
@@ -80,35 +108,46 @@
 
   // Row group labels (outermost first) of each row: from the hidden group
   // columns (rowspan mode) or the separator groups.
-  const groupsOf = (spec, rows, src) => {
+  const groupsOf = (spec, rows, src, text, raw) => {
     const span = spec._rowspan, sep = {};
     for (const g of spec._groups || [])
-      for (const r of g.rows) sep[r] = g.raw ? plain([g.label]) : String(g.label);
-    return rows.map(r => span ? span.map(c => String(src[c]?.[r - 1] ?? "")) : sep[r] ? [sep[r]] : []);
+      for (const r of g.rows) sep[r] = text(g.raw ? [g.label] : g.label);
+    return rows.map(r => span ? span.map(c => {
+      const v = src[c]?.[r - 1] ?? "";
+      return text(raw(c) ? [v] : v);
+    }) : sep[r] ? [sep[r]] : []);
   };
 
   // The table as plain strings: header, body rows, and what a format may use
   // beyond them (alignment, row indents, row groups, spanners as column
   // ranges, title, notes).
-  const model = (spec, rows, src = spec._display) => {
-    const cols = spec._cols, t = spec._tbl, ind = spec._indent;
+  const model = (spec, rows, src = spec._display, rich = false) => {
+    const cols = spec._cols, t = spec._tbl, ind = spec._indent,
+          raw = c => spec.html_cols === true ||
+            (Array.isArray(spec.html_cols) && spec.html_cols.includes(c)),
+          text = v => rich && Array.isArray(v) ? v : plain(v),
+          footnotes = new Map((spec.footnotes || []).map(f => [String(f.text), text(f.text)]));
     rows ||= Array.from({ length: src[cols[0]]?.length ?? 0 }, (_, i) => i + 1);
     return {
-      head: t.labels.map(plain),
-      rows: rows.map(r => cols.map(c => String(src[c]?.[r - 1] ?? ""))),
+      head: t.labels.map(text),
+      rows: rows.map(r => cols.map(c => {
+        const v = src[c]?.[r - 1] ?? "";
+        return text(raw(c) ? [v] : v);
+      })),
       align: t.align.map(a => ({ center: "c", right: "r" })[a] || "l"),
       indent: rows.map(r => ind?.[r - 1] || 0),
-      groups: groupsOf(spec, rows, src),
+      groups: groupsOf(spec, rows, src, text, raw),
       spans: (t.spanners || []).map(s => ({
-        label: plain(s.label), from: cols.indexOf(s.columns[0]), n: s.columns.length
+        label: text(s.label), from: cols.indexOf(s.columns[0]), n: s.columns.length
       })),
-      title: plain(t.header.title), subtitle: plain(t.header.subtitle),
-      notes: (t.notes || []).map(plain)
+      title: text(t.header.title), subtitle: text(t.header.subtitle),
+      footnotes: [...footnotes.values()],
+      notes: (t.notes || []).map(text)
     };
   };
 
   LT.plugins.export = {
     formats, model,
-    text: (fmt, spec, rows, src) => formats[fmt].fn(model(spec, rows, src))
+    text: (fmt, spec, rows, src) => formats[fmt].fn(model(spec, rows, src, fmt === "rtf"))
   };
 })(window);
