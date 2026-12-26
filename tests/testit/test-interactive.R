@@ -149,7 +149,7 @@ count = function(p, x) sum(gregexpr(p, x)[[1]] > 0)
 # Emulate a document: knit tables in order, after clearing flags
 # knit_print() uses to dedup assets (knitr resets them between real knits).
 knit_doc = function(...) {
-  for (f in c(.knit_flag, .int_flag))
+  for (f in c(.knit_flag, .int_flag, .srv_flag))
     knitr::opts_knit$set(set_names(list(NULL), f))
   paste(unlist(lapply(list(...), knit_print.lt_tbl)), collapse = '\n')
 }
@@ -173,6 +173,18 @@ if (xfun::loadable('knitr'))
 
     # document with no interactive table never loads extension
     (count(ext_js, knit_doc(static, static)) %==% 0L)
+
+    # server module comes before the extension, or, if that is already loaded,
+    # before the first table that fetches its rows
+    srv = lt_serve(int, url = 'rows'); srv_js = '[.]plugins[.]server ?= ?\\('
+    html = knit_doc(static, srv, srv)
+    (count(srv_js, html) %==% 1L)
+    (regexpr(srv_js, html) < regexpr(ext_js, html))
+    html = knit_doc(int, srv, srv)
+    (count(srv_js, html) %==% 1L)
+    (regexpr(srv_js, html) < regexpr('"data_url"', html))
+    (count(srv_js, knit_doc(srv, srv)) %==% 1L)
+    (count(srv_js, knit_doc(int, int)) %==% 0L)
   })
 
 assert("record_print emits the linked extension for an interactive table", {
