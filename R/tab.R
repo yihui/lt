@@ -27,7 +27,8 @@ lt_header = function(x, title = NULL, subtitle = NULL) {
 #' @inheritParams lt_align
 #' @param label A character scalar — the spanner text. Alternatively, a
 #'   two-sided formula `Label ~ col1 + col2` providing both the label (LHS)
-#'   and columns (RHS). When missing, spanners are inferred from column names.
+#'   and columns (RHS). The LHS can also be a string or [I()]. When missing,
+#'   spanners are inferred from column names.
 #' @param columns Columns to span: character names, integer positions, or a
 #'   one-sided formula (predicate formulas such as `~ endsWith(., "_time")` are
 #'   also allowed; see [lt_align()]). When missing, inferred from column names.
@@ -53,11 +54,18 @@ lt_spanner = function(x, label, columns, sep = '[._]') {
   }
   if (inherits(label, 'formula')) {
     columns = label
-    label = deparse(label[[2]])
+    label = formula_label(label)
   }
   columns = f_cols(columns, x$data)
   x$spanners = c(x$spanners, list(list(label = label, columns = I(as.character(columns)))))
   x
+}
+
+# The LHS of a label formula: a string or I() as is, else its text (`Label`)
+formula_label = function(f) {
+  lhs = f[[2]]
+  if (is.character(lhs) || (is.call(lhs) && identical(lhs[[1]], quote(I))))
+    eval(lhs, environment(f)) else deparse(lhs)
 }
 
 #' Define row groups

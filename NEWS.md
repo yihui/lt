@@ -2,6 +2,8 @@
 
 - Footnote markers now appear on spanners whose labels are wrapped in `I()` (thanks, @tgerke, #82).
 
+- `lt_spanner()` now takes a string or `I()` as the label in a formula, e.g., `"Petal size" ~ Petal.Length + Petal.Width`. Previously, the header showed the quotes or the `I()` call.
+
 - CSV and RTF exports now turn raw-HTML cells into text; RTF preserves bold, italic, and underline formatting, includes footnote text, and keeps line breaks in labels, while CSV joins those header lines with a space (thanks, @tgerke, #80).
 
 - RTF exports now include numbered footnotes and markers on their table locations.
