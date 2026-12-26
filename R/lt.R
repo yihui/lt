@@ -109,9 +109,7 @@ lt.default = function(
 ) {
   grp = if (inherits(data, 'grouped_df'))
     setdiff(names(attr(data, 'groups')), '.rows')
-  data = as.data.frame(
-    data, stringsAsFactors = FALSE, check.names = FALSE, optional = TRUE
-  )
+  data = as.data.frame(data, stringsAsFactors = FALSE, check.names = FALSE)
   x = structure(list(data = data, ops = list()), class = 'lt_tbl')
   if (!auto_format) x$auto_format = FALSE
   if (!auto_label) x$auto_label = FALSE
