@@ -7,6 +7,11 @@ assert("lt() detects grouped_df", {
   (x$row_group %==% I("y"))
 })
 
+assert("lt() names the columns of a matrix without column names", {
+  (names(lt(matrix(1:4, 2))$data) %==% c("V1", "V2"))
+  (names(lt(cbind(a = 1:2, `b c` = 3:4))$data) %==% c("a", "b c"))
+})
+
 assert("f_cols() extracts variable names from formula", {
   (f_cols(~ a + b) %==% c("a", "b"))
   (f_cols(~ x) %==% "x")
