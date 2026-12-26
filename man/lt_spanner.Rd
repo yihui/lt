@@ -11,7 +11,8 @@ lt_spanner(x, label, columns, sep = "[._]")
 
 \item{label}{A character scalar — the spanner text. Alternatively, a
 two-sided formula \code{Label ~ col1 + col2} providing both the label (LHS)
-and columns (RHS). When missing, spanners are inferred from column names.}
+and columns (RHS). The LHS can also be a string or \code{\link[=I]{I()}}. When missing,
+spanners are inferred from column names.}
 
 \item{columns}{Columns to span: character names, integer positions, or a
 one-sided formula (predicate formulas such as \code{~ endsWith(., "_time")} are
