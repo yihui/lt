@@ -98,6 +98,13 @@ assert("lt_spanner() takes a predicate on the RHS of a label formula", {
   (s(S ~ a + b) %==% s("S", ~ a + b))
 })
 
+assert("lt_spanner() takes a string or I() on the LHS of a label formula", {
+  s = function(...) lt_spanner(x, ...)$spanners
+  html = "<b>S</b>"
+  (s("S t" ~ a + b) %==% s("S t", ~ a + b))
+  (s(I(html) ~ a + b) %==% s(I(html), ~ a + b))
+})
+
 assert("lt_html() marks columns as raw HTML", {
   h = lt_html(x, ~ a + b)
   (h$html_cols %==% I(c("a", "b")))
