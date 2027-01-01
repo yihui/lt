@@ -284,6 +284,7 @@ view_html = function(x, ...) sub(
 .int_flag = 'lt.interactive_added'
 .plot_flag = 'lt.plot_added'
 .exp_flag = 'lt.export_added'
+.srv_flag = 'lt.server_added'
 
 # TRUE the first time `flag` is seen in this knit (recorded, so later calls
 # return FALSE): emits each shared asset bundle once per document.
@@ -309,6 +310,7 @@ knit_print.lt_tbl = function(x, ...) {
   int_first  = !is.null(x$interactive) && knit_once(.int_flag)
   plot_first = has_plot(x) && knit_once(.plot_flag)
   exp_first  = has_download(x) && knit_once(.exp_flag)
+  srv_first  = !is.null(x$interactive$data_url) && knit_once(.srv_flag)
   # Dedup user CSS (lt_css()) across the document: a stylesheet shared by many
   # tables should be emitted once. Identical <link> hrefs dedup in the
   # browser, inlined <style> blocks (absolute paths) don't, so filter here.
@@ -320,14 +322,15 @@ knit_print.lt_tbl = function(x, ...) {
   # Late extension goes where format() would put it: interactivity script
   # after core; graphics module (renderer must exist before core builds)
   # entirely before the table.
-  # (the export module goes before the interactivity script, or, if that is
-  # already loaded, before the table)
+  # (the server and export modules go before the interactivity script, or, if
+  # that is already loaded, before the table)
+  mods = c(if (srv_first) 'lt-server.js', if (exp_first) 'lt-export.js')
   if (int_first && !first)
     html = wrap_assets(html, css_block('lt-interactive.css'), js_block(c(
-      'lt-query.js', if (exp_first) 'lt-export.js', 'lt-interactive.js'
+      'lt-query.js', mods, 'lt-interactive.js'
     )))
-  else if (exp_first && !first)
-    html = wrap_assets(html, js_block('lt-export.js'))
+  else if (length(mods) && !first)
+    html = wrap_assets(html, js_block(mods))
   if (plot_first && !first)
     html = wrap_assets(html, c(css_block('lt-plot.css'), js_block('lt-plot.js')))
   structure(xfun::raw_string(html), class = c('knit_asis', 'html'))
